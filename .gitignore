@@ -20,6 +20,7 @@ abc.history
 scripts/__pycache__/
 
 test/waves/
+test/demo_traces/
 
 # Python bytecode in any test or tooling subdirectory
 __pycache__/
