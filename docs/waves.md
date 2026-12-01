@@ -1,6 +1,6 @@
 # Waveforms
 
-Short demo captures. To remake them, run python3 scripts/render_demo_waves.py --regen from the repo root.
+Short demo captures, taken with real GTKWave. To remake them, stage shots with python3 scripts/gen_demo_shots.py and capture per docs/shots.md.
 
 ## SPI Transaction
 
