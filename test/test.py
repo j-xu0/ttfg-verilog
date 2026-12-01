@@ -20,7 +20,7 @@ INT_PIN = 0x08
 MOTOR_PINS = 0x07
 
 
-async def initialize(dut, clock_impl="auto"):
+async def initialize(dut, clock_impl=None):
     global _pins
     _pins = 2
     dut.ena.value = 1
