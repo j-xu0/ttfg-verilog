@@ -93,21 +93,18 @@ When reversing direction, the generator finishes any active pulse, waits DIR hol
 ### Settling and Disturbance Recovery
 Once the planner finishes at `TARGET`, the top-level state machine requires exact encoder equality (`position == target`) for 4 consecutive 1 kHz ticks before clearing `BUSY`, asserting `AT_TARGET`, and dropping `ENABLE`. There is no idle holding torque. While still armed and enabled, if an external disturbance pushes the shaft away from `TARGET`, `AT_TARGET` clears and the P controller automatically reactivates to pull the motor back to the target.
 
+---
+
 ## How to test
 
-Run the commands in `test/README.md`. Module tests cover arithmetic, trajectories,
-pulse timing, command framing, and feedback decoding. Port-level integration tests
-exercise a simulated motor with missed steps, reverse commands, shaft disturbance,
-settling, busy write drops, abort/reset, and both signed-range boundaries. The
-register-wiring test uses RTL hierarchy and is skipped for flattened gate-level
-simulation; the port-level tests remain enabled.
+Run the commands in `test/README.md`. Module tests cover arithmetic, trajectories, pulse timing, command framing, and feedback decoding. Port-level integration tests exercise a simulated motor with missed steps, reverse commands, shaft disturbance, settling, busy write drops, abort/reset, and both signed-range boundaries.
+
+The register-wiring test relies on RTL hierarchy and is skipped for flattened gate-level simulation, while the port-level tests remain enabled.
+
+---
 
 ## External hardware
 
-Use an SPI master and a quadrature encoder or logic source for interface tests.
-The final motor requires an external power driver for winding commutation and
-current limiting. Tiny Tapeout output pins carry logic signals only. Confirm the
-selected GF180 board's electrical limits and external-driver polarity before
-connecting hardware. Verify the configurable timing and encoder scaling against
-the chosen hardware before operating a motor. Driver ENABLE drops after settling,
-so this implementation does not maintain holding torque while idle.
+Use an SPI master and a quadrature encoder or logic source for interface tests. Driving a physical motor requires an external power driver for winding commutation and current limiting, since Tiny Tapeout output pins carry logic signals only.
+
+Before connecting hardware, confirm the selected GF180 board's electrical limits and external-driver polarity, and verify the configurable timing and encoder scaling against the chosen hardware before operating a motor. Driver `ENABLE` drops after settling, so this implementation does not maintain holding torque while idle.
