@@ -18,27 +18,34 @@ Pin mapping, from the chip ports: ui_in bit 0 is SCLK, 1 is CS, 2 is MOSI,
 
 SPI Transaction -> docs/waves/demo_spi_transaction.png
 
-One PLAN write. The marker sits on the CS rise where the write commits.
-MOSI reads 1100000000111111 left to right, which is 0xC03F. MISO idles
-because the status word is zero while disabled. Range 0 to 43.7 us.
+One PLAN write. Expand ui_in and delete bits 7 down to 3, leaving MOSI,
+CS, SCLK. Expand uo_out and delete all but bit 6, the MISO reply. The
+marker sits on the CS rise where the write commits. MOSI reads
+1100000000111111 left to right, which is 0xC03F. MISO idles because the
+status word is zero while disabled. Range 0 to 43.7 us.
 
 Full Movement Profile -> docs/waves/demo_trapezoid_full.png
 
-400 steps, no cruise. The marker sits on the fastest STEP pair, 44.1 ms.
-Range 5.1 to 151.2 ms. Before screenshotting, right click
-velocity_command, Data Format, Analog Step.
+400 steps, no cruise. Expand uo_out and delete bits 7 down to 1, leaving
+STEP on bit 0. The marker sits on the fastest STEP pair, 44.1 ms. Range
+5.1 to 151.2 ms. Before screenshotting, right click velocity_command,
+Data Format, Analog Step.
 
 Flat 4 kHz Max Speed Cruise -> docs/waves/demo_cruise_top.png
 
-Middle of a 1200 step move. Spacing holds at 250 us. Same analog step
-setting on velocity_command as above. Range 113.1 to 129.1 ms.
+Middle of a 1200 step move. Expand uo_out and delete bits 7 down to 1.
+Spacing holds at 250 us. Same analog step setting on velocity_command
+as above. Range 113.1 to 129.1 ms.
 
 Enable Deasserted Mid-Movement -> docs/waves/demo_enable_drop.png
 
-Enable falls at the marker, 16.0 ms, and STEP stops at once. Busy
-clears with it. Range 10.0 to 19.0 ms.
+Expand ui_in and delete all but bit 5, the enable. Expand uo_out and
+delete all but bit 0, STEP. Enable falls at the marker, 16.0 ms, and
+STEP stops at once. Busy clears with it. Range 10.0 to 19.0 ms.
 
 Illegal Encode Transition -> docs/waves/demo_encoder_fault.png
 
-Both encoder lines flip at the marker, 13.9 ms. No STEP rises after
-it, and INT stays up until a status read. Range 7.9 to 17.9 ms.
+Expand ui_in and delete all but bits 4 and 3, the encoder pair. Expand
+uo_out and delete all but bits 3 and 0, INT and STEP. Both encoder
+lines flip at the marker, 13.9 ms. No STEP rises after it, and INT
+stays up until a status read. Range 7.9 to 17.9 ms.

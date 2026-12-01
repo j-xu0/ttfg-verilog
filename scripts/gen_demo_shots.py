@@ -41,15 +41,17 @@ DEMOS = {
     "demo-encoder-fault": "demo_encoder_fault",
 }
 
-# shot -> (title, [wanted signal paths], window fn, marker fn, marker note)
-# Bit selects like tb.ui_in[1] are valid save-file entries.
+# shot -> wanted signal paths.
+# GTKWave 3.3.104's save parser rejects single-bit selects like tb.ui_in[1]
+# (verified by bisect), so shots carry full vectors plus bare single-bit
+# signals and docs/shots.md lists the expand/delete steps for each shot.
 TRACKS = {
-    "demo-spi": ["tb.ui_in[1]", "tb.ui_in[0]", "tb.ui_in[2]", "tb.uo_out[6]"],
-    "demo-trapezoid": ["tb.uo_out[0]", "tb.user_project.velocity_command"],
-    "demo-cruise": ["tb.uo_out[0]", "tb.user_project.velocity_command"],
-    "demo-enable-drop": ["tb.ui_in[5]", "tb.uo_out[0]", "tb.user_project.busy"],
-    "demo-encoder-fault": ["tb.ui_in[3]", "tb.ui_in[4]", "tb.uo_out[0]",
-                           "tb.uo_out[3]"],
+    "demo-spi": ["tb.ui_in[7:0]", "tb.uo_out[7:0]"],
+    "demo-trapezoid": ["tb.uo_out[7:0]", "tb.user_project.velocity_command"],
+    "demo-cruise": ["tb.uo_out[7:0]", "tb.user_project.velocity_command"],
+    "demo-enable-drop": ["tb.ui_in[7:0]", "tb.uo_out[7:0]",
+                            "tb.user_project.busy"],
+    "demo-encoder-fault": ["tb.ui_in[7:0]", "tb.uo_out[7:0]"],
 }
 
 TITLES = {
@@ -59,8 +61,6 @@ TITLES = {
     "demo-enable-drop": "Enable Deasserted Mid-Movement",
     "demo-encoder-fault": "Illegal Encode Transition",
 }
-
-COLORS = ["@28", "@29", "@24", "@25", "@26", "@27"]
 
 
 def load(name):
@@ -206,14 +206,9 @@ def write_shot(shot):
         "[timestart] 0",
         "[size] 1600 900",
         "[treeopen] tb.",
-        "[sst_width] 300",
-        "[signals_width] 230",
-        "[sst_expanded] 1",
-        "[sst_vpaned_height] 180",
     ]
-    for color, path in zip(COLORS, TRACKS[shot]):
-        lines += [color, path]
-    lines += ["[pattern_trace] 1", "[pattern_trace] 0", ""]
+    lines += TRACKS[shot]
+    lines += [""]
     save.write_text("\n".join(lines))
     tcl = SHOTS / f"{shot}.tcl"
     tcl.write_text(

@@ -7,13 +7,5 @@
 [timestart] 0
 [size] 1600 900
 [treeopen] tb.
-[sst_width] 300
-[signals_width] 230
-[sst_expanded] 1
-[sst_vpaned_height] 180
-@28
-tb.uo_out[0]
-@29
+tb.uo_out[7:0]
 tb.user_project.velocity_command
-[pattern_trace] 1
-[pattern_trace] 0
