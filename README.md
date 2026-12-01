@@ -6,9 +6,9 @@ TinyStep is a closed-loop stepper motor servo on a single 1x1 Tiny Tapeout (GF18
 
 Each 1 kHz tick compares the measured shaft position against a trapezoidal reference trajectory and corrects the error with fixed-gain proportional feedback, output as STEP/DIR/ENABLE pulses. A hardware motion-enable input, encoder fault detection, and a level-sensitive interrupt cover safety and status.
 
+![Block diagram](docs/High-Level-Block-Diagram.png)
+
+More docs are at:
 - [Chip overview, pinout, and how it works](docs/info.md)
 - [Stability proof](docs/ECE298A-BIBO-proof.pdf)
 - [Demo waveforms](docs/waves.md)
-![Block diagram](docs/High-Level-Block-Diagram.png)
-
-Top module: `tt_um_j_xu0_stepper`, 10 MHz system clock.
