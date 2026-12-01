@@ -74,8 +74,9 @@ with `python3 scripts/gen_wave_saves.py`.
 View the integration waveform using `gtkwave test/tb.fst test/tb.gtkw` or `surfer test/tb.fst`.
 
 Committed demo captures live in [docs/waves.md](../docs/waves.md).
-Short sims in `test/demo_waves.py` record JSON traces, and
-`python3 scripts/render_demo_waves.py --regen` replots them as GTKWave-style PNGs.
+Short sims in `test/demo_waves.py` feed `python3 scripts/gen_demo_shots.py`,
+which stages per-shot FSTs plus save and Tcl files under `docs/shots/`
+(see [docs/shots.md](../docs/shots.md)) for capture with real GTKWave.
 
 The test workflow also checks full-design synthesis and asserts no variable
 divider/modulo cells are present. Generic synthesis with Yosys (ABC available)
