@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
 TRACES = ROOT / "test" / "demo_traces"
-OUT = ROOT / "experiments" / "docs" / "images"
+OUT = ROOT / "docs" / "waves"
 
 BG = "#000000"
 GRID = "#3a3a3a"
@@ -193,7 +193,7 @@ def shot_spi_transaction():
             cur = mosi_b[j][1]
             j += 1
         toplabels.append((2, t, str(cur), TRACE_COLORS[2]))
-    fig = assemble("SPI transaction", tracks, t0, t1, markers, toplabels,
+    fig = assemble("SPI Transaction", tracks, t0, t1, markers, toplabels,
                    subtitle="PLAN write 0xC03F")
     return fig, "demo_spi_transaction.png"
 
@@ -212,7 +212,7 @@ def shot_trapezoid_full():
     markers = [(rises[0], "first step"),
                (rises[m], f"peak ({gaps[m]/1e6:.0f} us gap)"),
                (rises[-1], "last step")]
-    fig = assemble("Full movement profile", tracks, t0, t1, markers)
+    fig = assemble("Full Movement Profile", tracks, t0, t1, markers)
     return fig, "demo_trapezoid_full.png"
 
 
@@ -242,7 +242,7 @@ def shot_cruise_top():
         ("vel_cmd", "analog", [[t, signed14(v)] for t, v in sig["velcmd"]],
          TRACE_COLORS[1]),
     ]
-    fig = assemble("flat 4 kHz max speed cruise", tracks, t0, t1)
+    fig = assemble("Flat 4 kHz Max Speed Cruise", tracks, t0, t1)
     return fig, "demo_cruise_top.png"
 
 
@@ -255,7 +255,7 @@ def shot_enable_drop():
         ("step", "digital", bit_series(sig["uo_out"], 0), TRACE_COLORS[1]),
         ("busy", "digital", sig["busy"], TRACE_COLORS[4]),
     ]
-    fig = assemble("Enable deasserted mid-movement", tracks, t0, t1,
+    fig = assemble("Enable Deasserted Mid-Movement", tracks, t0, t1,
                    [(t_drop, "enable falls")])
     return fig, "demo_enable_drop.png"
 
@@ -271,7 +271,7 @@ def shot_encoder_fault():
         ("step", "digital", bit_series(uo, 0), TRACE_COLORS[2]),
         ("int", "digital", bit_series(uo, 3), TRACE_COLORS[4]),
     ]
-    fig = assemble("Illegal encode transition", tracks, t0, t1,
+    fig = assemble("Illegal Encode Transition", tracks, t0, t1,
                    [(t_fault, "illegal transition")])
     return fig, "demo_encoder_fault.png"
 

@@ -73,7 +73,7 @@ with `python3 scripts/gen_wave_saves.py`.
 
 View the integration waveform using `gtkwave test/tb.fst test/tb.gtkw` or `surfer test/tb.fst`.
 
-Committed demo captures live in [experiments/docs/demo-waves.md](../experiments/docs/demo-waves.md).
+Committed demo captures live in [docs/waves.md](../docs/waves.md).
 Short sims in `test/demo_waves.py` record JSON traces, and
 `python3 scripts/render_demo_waves.py --regen` replots them as GTKWave-style PNGs.
 
