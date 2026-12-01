@@ -13,7 +13,7 @@ make -C test -B
 Run only the sustained blockage/release test with
 `make -C test COCOTB_TEST_FILTER=sustained_motor_blockage_and_release`.
 It runs a trapezoidal 0 → 1200 → 0 step round trip at maximum acceleration and
-the 4 kHz ceiling, with a 100 ms encoder hold during the outward cruise and
+the 4 kHz ceiling, with a one-second encoder hold during the outward cruise and
 30 ms pauses at each target. Recovery requires no new command. The simulation
 uses the normal clock rate and can take several minutes to run.
 
@@ -39,7 +39,7 @@ Each suite contains many directed cases:
 
 The Makefile compiles `tt_um_j_xu0_stepper` through `tb.v` and runs integration
 tests at 10 MHz clk / 500 kHz SPI: pins/status/reset, RTL wiring, short moves with
-a lost step and shaft disturbance, a 100 ms shaft blockage during a trapezoidal
+a lost step and shaft disturbance, a one-second shaft blockage during a trapezoidal
 round trip followed by release and recovery to the original target without a new
 command, abort/fault recovery, both absolute signed
 boundaries, and a long move reaching the 4 kHz pulse ceiling followed by the

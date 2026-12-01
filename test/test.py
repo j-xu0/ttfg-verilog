@@ -269,7 +269,7 @@ async def closed_loop_moves_and_disturbance(dut):
 
 @cocotb.test()
 async def sustained_motor_blockage_and_release(dut):
-    """Trapezoidal 0 -> 1200 -> 0 trip with a brief outward shaft blockage."""
+    """Trapezoidal 0 -> 1200 -> 0 trip with a one-second outward shaft blockage."""
     # Keep the full 10 MHz timing without Python callbacks on every clock edge.
     await initialize(dut, clock_impl="gpi")
     motor = MotorModel(dut)
@@ -287,7 +287,7 @@ async def sustained_motor_blockage_and_release(dut):
     held_position, held_phase = motor.position, motor.phase
     for _ in range(4):
         steps_before = motor.steps
-        await Timer(25, unit="ms")  # 100 ms total hold, plus status reads
+        await Timer(250, unit="ms")  # one-second total hold, plus status reads
         assert (motor.position, motor.phase) == (held_position, held_phase), \
             "encoder moved while the shaft was held"
         assert motor.steps > steps_before, "controller stopped attempting correction"
