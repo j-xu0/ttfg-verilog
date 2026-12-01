@@ -2,11 +2,9 @@
 
 ## How it works
 
-TinyStep (`tt_um_j_xu0_stepper`) is a closed-loop stepper motor servo controller designed for a single 1x1 Tiny Tapeout (GF180) tile running at a 10 MHz system clock.
+TinyStep is a closed-loop stepper motor servo on a single 1x1 Tiny Tapeout (GF180) tile. A host MCU writes absolute target positions over SPI, and the chip drives an external stepper driver toward them using quadrature encoder feedback.
 
-An external host microcontroller commands absolute target positions over SPI (Mode 0) and selects an acceleration profile. The chip reads real-time shaft position from an incremental quadrature encoder with x4 decoding, plans a symmetric trapezoidal velocity trajectory at 1 kHz, applies closed-loop proportional (P) position feedback, and outputs STEP/DIR/ENABLE pulses to an external stepper motor driver IC.
-
-It tracks signed 13-bit absolute coordinates from -4096 to +4095 steps, where one step is one STEP pulse and one x4 quadrature count. Maximum speed is fixed at about 4,000 steps/s (Q11 8191, or 3.9995 steps/ms), with eight selectable acceleration profiles in `PLAN[2:0]`. A 1 kHz control loop applies fixed-gain proportional feedback at Kp = 0.25 steps/tick per count (250 steps/s per count) to correct missed steps and external disturbances. Safety and fault handling come from a hardware motion-enable inhibit on `ui_in[5]`, detection of invalid quadrature transitions, signed-range overflow protection, and a level-sensitive interrupt output on `uo_out[3]`.
+Each 1 kHz tick compares the measured shaft position against a trapezoidal reference trajectory and corrects the error with fixed-gain proportional feedback, output as STEP/DIR/ENABLE pulses. A hardware motion-enable input, encoder fault detection, and a level-sensitive interrupt cover safety and status.
 
 ---
 
