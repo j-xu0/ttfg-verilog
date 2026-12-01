@@ -1,7 +1,4 @@
 # Waveforms
-
-Real GTKWave captures from the demo sims. To retake any of them, follow experiments/shots.md.
-
 ## SPI Transaction
 
 One PLAN write. MOSI carries 0xC03F, MISO idles, and the write lands when CS rises.
