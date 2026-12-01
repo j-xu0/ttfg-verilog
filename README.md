@@ -8,6 +8,6 @@ Each 1 kHz tick compares the measured shaft position against a trapezoidal refer
 
 - [Chip overview, pinout, and how it works](docs/info.md)
 - [Stability proof](docs/ECE298A-BIBO-proof.pdf)
-- [Block diagram](docs/High-Level-Block-Diagram.pdf)
+- [Block diagram](docs/High-Level-Block-Diagram.png)
 
 Top module: `tt_um_j_xu0_stepper`, 10 MHz system clock.

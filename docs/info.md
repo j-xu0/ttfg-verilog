@@ -10,7 +10,7 @@ Each 1 kHz tick compares the measured shaft position against a trapezoidal refer
 
 ## Block Diagram
 
-See [High-Level-Block-Diagram.pdf](High-Level-Block-Diagram.pdf).
+See [High-Level-Block-Diagram.png](High-Level-Block-Diagram.png).
 
 ---
 
