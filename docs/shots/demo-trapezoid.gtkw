@@ -7,5 +7,5 @@
 [timestart] 0
 [size] 1600 900
 [treeopen] tb.
-tb.uo_out[7:0]
+tb.step
 tb.user_project.velocity_command

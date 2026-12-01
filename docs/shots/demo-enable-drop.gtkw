@@ -7,6 +7,6 @@
 [timestart] 0
 [size] 1600 900
 [treeopen] tb.
-tb.ui_in[7:0]
-tb.uo_out[7:0]
+tb.m_en
+tb.step
 tb.user_project.busy

@@ -22,6 +22,21 @@ module tb ();
   wire [7:0] uo_out;
   wire [7:0] uio_out;
   wire [7:0] uio_oe;
+
+  // Demo-screenshot aliases: per-bit names for the pins used in docs/shots.
+  // Pure wires with no functional effect. Save files name these directly
+  // because GTKWave 3.3.104's save parser rejects single-bit selects.
+  wire sclk   = ui_in[0];
+  wire cs_n   = ui_in[1];
+  wire mosi   = ui_in[2];
+  wire enc_a  = ui_in[3];
+  wire enc_b  = ui_in[4];
+  wire m_en   = ui_in[5];
+  wire step   = uo_out[0];
+  wire dir    = uo_out[1];
+  wire drv_en = uo_out[2];
+  wire irq    = uo_out[3];
+  wire miso   = uo_out[6];
 `ifdef GL_TEST
   wire VPWR = 1'b1;
   wire VGND = 1'b0;

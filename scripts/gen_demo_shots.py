@@ -46,12 +46,11 @@ DEMOS = {
 # (verified by bisect), so shots carry full vectors plus bare single-bit
 # signals and docs/shots.md lists the expand/delete steps for each shot.
 TRACKS = {
-    "demo-spi": ["tb.ui_in[7:0]", "tb.uo_out[7:0]"],
-    "demo-trapezoid": ["tb.uo_out[7:0]", "tb.user_project.velocity_command"],
-    "demo-cruise": ["tb.uo_out[7:0]", "tb.user_project.velocity_command"],
-    "demo-enable-drop": ["tb.ui_in[7:0]", "tb.uo_out[7:0]",
-                            "tb.user_project.busy"],
-    "demo-encoder-fault": ["tb.ui_in[7:0]", "tb.uo_out[7:0]"],
+    "demo-spi": ["tb.cs_n", "tb.sclk", "tb.mosi", "tb.miso"],
+    "demo-trapezoid": ["tb.step", "tb.user_project.velocity_command"],
+    "demo-cruise": ["tb.step", "tb.user_project.velocity_command"],
+    "demo-enable-drop": ["tb.m_en", "tb.step", "tb.user_project.busy"],
+    "demo-encoder-fault": ["tb.enc_a", "tb.enc_b", "tb.step", "tb.irq"],
 }
 
 TITLES = {
