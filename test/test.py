@@ -269,22 +269,25 @@ async def closed_loop_moves_and_disturbance(dut):
 
 @cocotb.test()
 async def sustained_motor_blockage_and_release(dut):
-    """Hold the shaft for three seconds, then recover without a new command."""
+    """Trapezoidal 0 -> 1200 -> 0 trip with a brief outward shaft blockage."""
     # Keep the full 10 MHz timing without Python callbacks on every clock edge.
     await initialize(dut, clock_impl="gpi")
     motor = MotorModel(dut)
     cocotb.start_soon(motor.run())
-    await spi_frame(dut, 0xC03F)
-    await spi_frame(dut, 0x8040)  # target +64
+    await spi_frame(dut, 0xC007)  # maximum acceleration, ~4000 steps/s ceiling
+    await spi_frame(dut, 0x8000 | 1200)
     set_input(dut, 5, 1)
-    await Timer(50, unit="ms")
-    assert 0 < motor.position < 64, "blockage must interrupt a moving shaft"
+    await Timer(200, unit="ms")  # block during the outward cruise
+    assert 0 < motor.position < 1200, "blockage must interrupt a moving shaft"
+    cruise_gaps = [b - a for a, b in zip(motor.rises, motor.rises[1:])]
+    assert sum(abs(gap - 250_000_000) < 10_000 for gap in cruise_gaps) > 100, \
+        "outward move never reached the 4 kHz cruise"
 
     motor.blocked = True
     held_position, held_phase = motor.position, motor.phase
-    for held_seconds in range(1, 4):
+    for _ in range(4):
         steps_before = motor.steps
-        await Timer(1, unit="sec")
+        await Timer(25, unit="ms")  # 100 ms total hold, plus status reads
         assert (motor.position, motor.phase) == (held_position, held_phase), \
             "encoder moved while the shaft was held"
         assert motor.steps > steps_before, "controller stopped attempting correction"
@@ -293,16 +296,31 @@ async def sustained_motor_blockage_and_release(dut):
         assert not status & STATUS_AT_TARGET, "blocked shaft reported AT_TARGET"
         assert not status & STATUS_FAULT, "stationary encoder raised a fault"
         assert int(dut.uo_out.value) & 0x04, "driver disabled during blockage"
-        dut._log.info("Shaft held stationary for %d simulated seconds", held_seconds)
 
     # Release the shaft without changing TARGET, toggling enable, or resetting.
     motor.blocked = False
-    await wait_settled(dut, timeout_us=1000000)
-    assert motor.position == 64, "released motor failed to reach the original target"
+    await wait_settled(dut, timeout_us=600000)
+    assert motor.position == 1200, "released motor missed the original target"
     steps_after = motor.steps
-    await Timer(50, unit="ms")
-    assert motor.position == 64, "motor drifted after recovery"
+    await Timer(30, unit="ms")
+    assert motor.position == 1200, "motor drifted after recovery"
     assert motor.steps == steps_after, "controller kept stepping after recovery"
+    assert await spi_frame(dut, 0) == STATUS_AT_TARGET
+
+    # Match trapezoidal_round_trip's return leg after the recovered outward move.
+    await spi_frame(dut, 0x8000)
+    await wait_settled(dut, timeout_us=600000)
+    assert motor.position == 0
+    assert motor.steps - steps_after == 1200, "return leg did not move directly to zero"
+    return_rises = motor.rises[steps_after:]
+    gaps = [b - a for a, b in zip(return_rises, return_rises[1:])]
+    assert sum(abs(gap - 250_000_000) < 10_000 for gap in gaps) > 100, \
+        "return move never reached the 4 kHz cruise"
+    assert gaps[0] > 2 * min(gaps) and gaps[-1] > 2 * min(gaps), \
+        "return move did not accelerate and decelerate"
+    steps_after = motor.steps
+    await Timer(30, unit="ms")
+    assert motor.position == 0 and motor.steps == steps_after
     assert await spi_frame(dut, 0) == STATUS_AT_TARGET
 
 
