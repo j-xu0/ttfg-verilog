@@ -1,6 +1,6 @@
 # Waveforms
 
-Real GTKWave captures from the demo sims. To retake any of them, follow docs/shots.md.
+Real GTKWave captures from the demo sims. To retake any of them, follow experiments/shots.md.
 
 ## SPI Transaction
 

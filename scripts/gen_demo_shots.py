@@ -5,8 +5,8 @@ Runs the five short sims in test/demo_waves.py one at a time (each drops
 test/tb.fst), then stages per-shot files:
 
     test/waves/demo-<name>.fst    ignored build output, regenerate anytime
-    docs/shots/demo-<name>.gtkw   curated signals, 1600x900 window
-    docs/shots/demo-<name>.tcl    zoom range + primary marker for the shot
+    experiments/shots/demo-<name>.gtkw   curated signals, 1600x900 window
+    experiments/shots/demo-<name>.tcl    zoom range + primary marker for the shot
 
 Signal paths are resolved against the actual FST, so a renamed hierarchy
 fails here instead of silently dropping traces in GTKWave. Time windows
@@ -14,8 +14,8 @@ come from the JSON traces the sims record.
 
 Usage:
     python3 scripts/gen_demo_shots.py
-    # then per docs/shots.md, e.g.:
-    gtkwave test/waves/demo-spi.fst docs/shots/demo-spi.gtkw -S docs/shots/demo-spi.tcl
+    # then per experiments/shots.md, e.g.:
+    gtkwave test/waves/demo-spi.fst experiments/shots/demo-spi.gtkw -S experiments/shots/demo-spi.tcl
 
 FSTs are gitignored (*.fst); the .gtkw/.tcl files are committed.
 """
@@ -44,7 +44,7 @@ DEMOS = {
 # shot -> wanted signal paths.
 # GTKWave 3.3.104's save parser rejects single-bit selects like tb.ui_in[1]
 # (verified by bisect), so shots carry full vectors plus bare single-bit
-# signals and docs/shots.md lists the expand/delete steps for each shot.
+# signals and experiments/shots.md lists the expand/delete steps for each shot.
 TRACKS = {
     "demo-spi": ["tb.cs_n", "tb.sclk", "tb.mosi", "tb.miso"],
     "demo-trapezoid": ["tb.step", "tb.user_project.velocity_command"],

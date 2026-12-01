@@ -2,9 +2,9 @@
 
 Staged files for capturing the docs waveforms with real GTKWave. Build them
 with python3 scripts/gen_demo_shots.py from the repo root. That runs the five
-short sims and writes test/waves/demo-*.fst next to docs/shots/demo-* files.
+short sims and writes test/waves/demo-*.fst next to experiments/shots/demo-* files.
 
-Open each shot from docs/shots, for example:
+Open each shot from experiments/shots, for example:
 
     gtkwave ../../test/waves/demo-spi.fst demo-spi.gtkw -S demo-spi.tcl
 
