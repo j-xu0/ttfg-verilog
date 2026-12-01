@@ -16,7 +16,7 @@ See [High-Level-Block-Diagram.pdf](High-Level-Block-Diagram.pdf).
 
 ## Pinout
 
-All unused output pins are tied low (`0`), and all bidirectional pins (`uio[7:0]`) are unused inputs (`uio_oe = 8'h00`, `uio_out = 8'h00`).
+All unused output pins are tied low (`0`), and all bidirectional pins (`uio[7:0]`) are unused inputs.
 
 ### System Pins
 
@@ -56,7 +56,7 @@ All unused output pins are tied low (`0`), and all bidirectional pins (`uio[7:0]
 
 | Pins | Direction | Description |
 | --- | --- | --- |
-| `uio[7:0]` | Input (unused) | All `uio_oe` bits are `0`; all `uio_out` bits are `0` |
+| `uio[7:0]` | Input (unused) | — |
 
 ---
 
