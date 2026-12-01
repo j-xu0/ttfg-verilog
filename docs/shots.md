@@ -20,23 +20,25 @@ SPI Transaction -> docs/waves/demo_spi_transaction.png
 
 One PLAN write. The marker sits on the CS rise where the write commits.
 MOSI reads 1100000000111111 left to right, which is 0xC03F. MISO idles
-because the status word is zero while disabled.
+because the status word is zero while disabled. Range 0 to 43.7 us.
 
 Full Movement Profile -> docs/waves/demo_trapezoid_full.png
 
-400 steps, no cruise. The marker sits on the fastest STEP pair. Before
-screenshotting, right click velocity_command, Data Format, Analog Step.
+400 steps, no cruise. The marker sits on the fastest STEP pair, 44.1 ms.
+Range 5.1 to 151.2 ms. Before screenshotting, right click
+velocity_command, Data Format, Analog Step.
 
 Flat 4 kHz Max Speed Cruise -> docs/waves/demo_cruise_top.png
 
 Middle of a 1200 step move. Spacing holds at 250 us. Same analog step
-setting on velocity_command as above.
+setting on velocity_command as above. Range 113.1 to 129.1 ms.
 
 Enable Deasserted Mid-Movement -> docs/waves/demo_enable_drop.png
 
-Enable falls at the marker and STEP stops at once. Busy clears with it.
+Enable falls at the marker, 16.0 ms, and STEP stops at once. Busy
+clears with it. Range 10.0 to 19.0 ms.
 
 Illegal Encode Transition -> docs/waves/demo_encoder_fault.png
 
-Both encoder lines flip at the marker. No STEP rises after it, and INT
-stays up until a status read.
+Both encoder lines flip at the marker, 13.9 ms. No STEP rises after
+it, and INT stays up until a status read. Range 7.9 to 17.9 ms.
