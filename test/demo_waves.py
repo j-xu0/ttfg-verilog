@@ -156,19 +156,25 @@ class Rec:
         (out / f"{name}.json").write_text(json.dumps(payload))
 
 
+def set_two_inputs(dut, bit1, val1, bit2, val2):
+    """Change two input bits in the same timestep (one ui_in assignment)."""
+    global _pins
+    _pins = (_pins & ~(1 << bit1)) | ((val1 & 1) << bit1)
+    _pins = (_pins & ~(1 << bit2)) | ((val2 & 1) << bit2)
+    dut.ui_in.value = _pins
+
+
 @cocotb.test()
 async def demo_spi(dut):
-    """Three setup frames while disabled: PLAN + TARGET + status read."""
+    """One PLAN write frame while disabled."""
     await initialize(dut)
     rec = Rec(dut)
     rec.add("ui_in", dut.ui_in)
     rec.add("uo_out", dut.uo_out)
     rec.start()
     await spi_frame(dut, 0xC03F)
-    await spi_frame(dut, 0x8040)
-    await spi_frame(dut, 0x0000)
     await Timer(5, unit="us")
-    rec.dump("demo_spi", {"note": "PLAN 0xC03F, TARGET +64, status read"})
+    rec.dump("demo_spi", {"note": "PLAN write 0xC03F"})
 
 
 @cocotb.test()
@@ -245,21 +251,28 @@ async def demo_enable_drop(dut):
 
 @cocotb.test()
 async def demo_encoder_fault(dut):
-    """Legal quadrature cycle, then an illegal diagonal jump latches INT."""
+    """Illegal encoder jump mid-move: STEP stops, INT latches."""
     await initialize(dut)
+    motor = MotorModel(dut)
+    cocotb.start_soon(motor.run())
     rec = Rec(dut)
     rec.add("ui_in", dut.ui_in)
     rec.add("uo_out", dut.uo_out)
     rec.start()
-    for phase in (1, 3, 2, 0):
-        set_input(dut, 3, phase >> 1)
-        set_input(dut, 4, phase & 1)
-        await Timer(1000, unit="ns")
+    await spi_frame(dut, 0xC03F)
+    await spi_frame(dut, 0x8000 | 400)
+    set_input(dut, 5, 1)
+    while motor.steps < 4:
+        await Timer(100, unit="us")
+    await Timer(100, unit="us")
+    # Flip both encoder lines at once: a diagonal jump from any phase.
     t_fault = int(get_sim_time(unit="step"))
-    set_input(dut, 3, 1)
-    set_input(dut, 4, 1)
-    await Timer(1000, unit="ns")
+    set_two_inputs(dut, 3, not ((_pins >> 3) & 1), 4, not ((_pins >> 4) & 1))
+    await Timer(100, unit="us")
     assert int(dut.uo_out.value) & 0x08, "fault did not raise INT"
+    frozen = motor.steps
+    await Timer(3, unit="ms")
+    assert motor.steps == frozen, "STEP did not stop after the fault"
     word = await spi_frame(dut, 0)
     assert word & 0x0001, hex(word)
     rec.dump("demo_encoder_fault", {"t_fault": t_fault})

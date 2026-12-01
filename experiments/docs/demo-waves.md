@@ -5,41 +5,39 @@ keeps the minimum traces that still explain what is happening. Regenerate
 with `python3 scripts/render_demo_waves.py --regen` (re-runs the short
 `test/demo_waves.py` sims, then replots with matplotlib).
 
-## SPI setup while disabled
+## SPI transaction
 
-Three frames: PLAN write, TARGET queued while motion is off, status read.
-Commits land on CS rise.
+One PLAN write frame. Bit values are labeled at the SCLK edge that captures
+each one, MSB first: `1100000000111111` = 0xC03F. The write commits on the
+CS rise. MISO returns the status word, all zeros here (idle, no faults).
 
-![SPI setup](images/demo_spi_transaction.png)
+![SPI transaction](images/demo_spi_transaction.png)
 
-## 400-step triangle: STEP gaps shrink, then grow
+## Full movement profile
 
-Accel-only profile with no cruise, so the pulse spacing falls to a 250 us
+400-step triangle with no cruise, so the STEP spacing falls to a 250 us
 minimum and rises again. `vel_cmd` is the P-stage command driving STEP.
 
-![trapezoid full move](images/demo_trapezoid_full.png)
+![Full movement profile](images/demo_trapezoid_full.png)
 
-Zoomed to the fastest 8 STEPs. The first gap is 1999 us, the peak gap is
-250 us.
+## flat 4 kHz max speed cruise
 
-![trapezoid peak zoom](images/demo_trapezoid_peak.png)
+Middle of a 1200-step move: constant 250 us spacing with `vel_cmd`
+saturated flat.
 
-## 1200-step move: flat 4 kHz cruise top
+![flat 4 kHz max speed cruise](images/demo_cruise_top.png)
 
-Middle of the cruise: constant 250 us spacing with `vel_cmd` saturated flat.
+## Enable deasserted mid-movement
 
-![cruise top](images/demo_cruise_top.png)
+Pins are inhibited combinationally and STEP stops at once. The abort latches
+INT until a status read acknowledges it.
 
-## Enable falls mid-ramp: STEP stops, move aborts
+![Enable deasserted mid-movement](images/demo_enable_drop.png)
 
-Pins are inhibited combinationally. The abort latches INT until a status
-read acknowledges it.
+## Illegal encode transition
 
-![enable drop](images/demo_enable_drop.png)
+Both encoder lines flip in the same instant mid-move, a diagonal jump no
+legal rotation can produce. STEP stops immediately and INT latches until a
+status read acks it.
 
-## Illegal encoder jump latches a fault
-
-Legal one-bit quadrature cycle, then a diagonal two-bit jump. INT is held
-until a status read acks it.
-
-![encoder fault](images/demo_encoder_fault.png)
+![Illegal encode transition](images/demo_encoder_fault.png)

@@ -105,7 +105,8 @@ def _x_yaxes(ax):
     return blended_transform_factory(ax.transData, ax.transAxes)
 
 
-def assemble(title, subtitle, tracks, t0, t1, markers=(), note=None):
+def assemble(title, tracks, t0, t1, markers=(), toplabels=(), subtitle=None,
+             note=None):
     """tracks: list of (label, kind, pts, color) with kind in digital/analog."""
     scale, unit = pick_unit(t1 - t0)
     n = len(tracks)
@@ -146,13 +147,17 @@ def assemble(title, subtitle, tracks, t0, t1, markers=(), note=None):
                             "boxstyle": "round,pad=0.2"})
     fig.text(0.155, 0.955, title, fontsize=11, fontweight="bold", color=FG,
              va="top", ha="left")
-    fig.text(0.155, 0.918, subtitle, fontsize=8, color=DIM, va="top",
-             ha="left")
+    if subtitle:
+        fig.text(0.155, 0.918, subtitle, fontsize=8, color=DIM, va="top",
+                 ha="left")
     if note:
         fig.text(0.155, 0.02, note, fontsize=7, color="#666666", va="bottom",
                  ha="left")
     fig.text(0.985, 0.02, "scripts/render_demo_waves.py (matplotlib, GTKWave-style)",
              fontsize=7, color="#666666", va="bottom", ha="right")
+    for ax_i, t, text, color in toplabels:
+        axes[ax_i].text(t / scale, 1.08, text, ha="center", va="bottom",
+                        fontsize=7, fontfamily="monospace", color=color)
     fig.subplots_adjust(left=0.155, right=0.94, top=0.84, bottom=0.08)
     return fig
 
@@ -176,8 +181,20 @@ def shot_spi_transaction():
     ]
     rises = [t for (t, v), (p, u) in zip(cs[1:], cs) if v == 1 and u == 0]
     markers = [(t, "commit") for t in rises if t0 <= t <= t1]
-    fig = assemble("SPI setup while disabled", "PLAN write, TARGET queue, status read",
-                   tracks, t0, t1, markers)
+    # Label each MOSI bit at the SCLK rising edge that captures it (MSB first).
+    sclk = bit_series(ui, 0)
+    mosi_b = sorted(bit_series(ui, 2))
+    bit_times = [t for (t, v), (p, u) in zip(sclk[1:], sclk)
+                 if v == 1 and u == 0 and t_first_fall <= t <= t_last_rise]
+    toplabels = []
+    cur, j = 0, 0
+    for t in bit_times:
+        while j < len(mosi_b) and mosi_b[j][0] <= t:
+            cur = mosi_b[j][1]
+            j += 1
+        toplabels.append((2, t, str(cur), TRACE_COLORS[2]))
+    fig = assemble("SPI transaction", tracks, t0, t1, markers, toplabels,
+                   subtitle="PLAN write 0xC03F")
     return fig, "demo_spi_transaction.png"
 
 
@@ -195,29 +212,8 @@ def shot_trapezoid_full():
     markers = [(rises[0], "first step"),
                (rises[m], f"peak ({gaps[m]/1e6:.0f} us gap)"),
                (rises[-1], "last step")]
-    fig = assemble("400-step triangle: STEP gaps shrink, then grow",
-                   "accel-only profile, no cruise; vel_cmd is the P-stage command driving STEP",
-                   tracks, t0, t1, markers)
+    fig = assemble("Full movement profile", tracks, t0, t1, markers)
     return fig, "demo_trapezoid_full.png"
-
-
-def shot_trapezoid_peak():
-    sig, meta = load("demo_trapezoid")
-    rises = meta["rises"]
-    gaps = [b - a for a, b in zip(rises, rises[1:])]
-    m = min(range(len(gaps)), key=gaps.__getitem__)
-    i0, i1 = max(0, m - 4), min(len(rises) - 1, m + 4)
-    t0 = rises[i0] - gaps[max(0, i0 - 1)] * 0.5
-    t1 = rises[i1] + gaps[min(len(gaps) - 1, i1)] * 0.5
-    tracks = [
-        ("step", "digital", bit_series(sig["uo_out"], 0), TRACE_COLORS[0]),
-        ("vel_cmd", "analog", [[t, signed14(v)] for t, v in sig["velcmd"]],
-         TRACE_COLORS[1]),
-    ]
-    fig = assemble("Peak rate: 8 STEPs at minimum spacing",
-                   f"first gap {gaps[0]/1e6:.0f} us vs peak gap {gaps[m]/1e6:.0f} us",
-                   tracks, t0, t1)
-    return fig, "demo_trapezoid_peak.png"
 
 
 def shot_cruise_top():
@@ -246,9 +242,7 @@ def shot_cruise_top():
         ("vel_cmd", "analog", [[t, signed14(v)] for t, v in sig["velcmd"]],
          TRACE_COLORS[1]),
     ]
-    fig = assemble("1200-step move: flat 4 kHz cruise top",
-                   "middle of the cruise: constant 250 us spacing, vel_cmd saturated flat",
-                   tracks, t0, t1)
+    fig = assemble("flat 4 kHz max speed cruise", tracks, t0, t1)
     return fig, "demo_cruise_top.png"
 
 
@@ -261,9 +255,8 @@ def shot_enable_drop():
         ("step", "digital", bit_series(sig["uo_out"], 0), TRACE_COLORS[1]),
         ("busy", "digital", sig["busy"], TRACE_COLORS[4]),
     ]
-    fig = assemble("Enable falls mid-ramp: STEP stops, move aborts",
-                   "pins inhibited combinationally; abort latches INT until a status read",
-                   tracks, t0, t1, [(t_drop, "enable falls")])
+    fig = assemble("Enable deasserted mid-movement", tracks, t0, t1,
+                   [(t_drop, "enable falls")])
     return fig, "demo_enable_drop.png"
 
 
@@ -271,23 +264,21 @@ def shot_encoder_fault():
     sig, meta = load("demo_encoder_fault")
     t_fault = meta["t_fault"]
     ui, uo = sig["ui_in"], sig["uo_out"]
-    t0 = ui[0][0] - 2_000_000
-    t1 = uo[-1][0] + 2_000_000
+    t0, t1 = t_fault - 6_000_000_000, t_fault + 4_000_000_000
     tracks = [
         ("enc_a", "digital", bit_series(ui, 3), TRACE_COLORS[0]),
         ("enc_b", "digital", bit_series(ui, 4), TRACE_COLORS[1]),
+        ("step", "digital", bit_series(uo, 0), TRACE_COLORS[2]),
         ("int", "digital", bit_series(uo, 3), TRACE_COLORS[4]),
     ]
-    fig = assemble("Illegal encoder jump latches a fault",
-                   "diagonal 2-bit transition; INT held until a status read acks it",
-                   tracks, t0, t1, [(t_fault, "illegal jump")])
+    fig = assemble("Illegal encode transition", tracks, t0, t1,
+                   [(t_fault, "illegal transition")])
     return fig, "demo_encoder_fault.png"
 
 
 SHOTS = {
     "spi_transaction": shot_spi_transaction,
     "trapezoid_full": shot_trapezoid_full,
-    "trapezoid_peak": shot_trapezoid_peak,
     "cruise_top": shot_cruise_top,
     "enable_drop": shot_enable_drop,
     "encoder_fault": shot_encoder_fault,
