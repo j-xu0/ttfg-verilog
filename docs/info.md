@@ -10,49 +10,7 @@ Each 1 kHz tick compares the measured shaft position against a trapezoidal refer
 
 ## Block Diagram
 
-The rendered block diagram is also available as [High-Level-Block-Diagram.pdf](High-Level-Block-Diagram.pdf).
-
-```text
-                                 +-------------------------------------------------------------+
-                                 |                tt_um_j_xu0_stepper (10 MHz)                 |
-                                 |                                                             |
- SPI SCLK  (ui_in[0]) ---------->|  +------------------+                                       |
- SPI CS_n  (ui_in[1]) ---------->|  |   stepper_spi    |--- target[12:0], plan[2:0]            |
- SPI MOSI  (ui_in[2]) ---------->|  | (Mode-0 16-bit)  |--- target_write_pulse,                |
- SPI MISO  (uo_out[6]) <---------|  |                  |    fault_clear_pulse,                 |
- Interrupt (uo_out[3]) <---------|  +------------------+    zero_position_pulse                |
-                                 |        ^     |                                              |
-                                 |        |     v (busy, at_target, fault_code, events)        |
-                                 |  +----------------------------------------------+           |
- Motion En (ui_in[5]) ---------->|  |   Top-Level Motion State & Safety Interlock  |           |
-                                 |  |  (enable sync, range fault, settle counter)  |           |
-                                 |  +----------------------------------------------+           |
-                                 |        |               ^                |                   |
-                                 |        | run_allowed   | position[12:0] | active, launch    |
-                                 |        v               |                v                   |
-                                 |  +------------------+  |   +---------------------------+    |
-                                 |  | control_timebase |  |   | shared_motion_controller  |    |
-                                 |  |  (10 MHz -> 1kHz)|--+-->|  +---------------------+  |    |
-                                 |  +------------------+  |   |  |    motion_engine    |  |    |
-                                 |                        |   |  | (bit-serial Q11     |  |    |
-                                 |  +------------------+  |   |  |  trapezoidal plan)  |  |    |
- Encoder A (ui_in[3]) ---------->|  |    quadrature    |--+-->|  +----------+----------+  |    |
- Encoder B (ui_in[4]) ---------->|  |     decoder      |  |   |             | ref_pos     |    |
-                                 |  |  (x4, 13-bit)    |  |   |             v             |    |
-                                 |  +------------------+  |   |  +---------------------+  |    |
-                                 |                        |   |  |   pi_p_controller   |  |    |
-                                 |                        |   |  | (fixed-Kp P stage)  |  |    |
-                                 |                        |   |  +----------+----------+  |    |
-                                 |                        |   +-------------|-------------+    |
-                                 |                        |                 | velocity_cmd     |
-                                 |                        |                 v                  |
-                                 |                        |   +---------------------------+    |
-                                 |                        |   |    step_dir_generator     |--->| STEP   (uo_out[0])
-                                 |                        +---| (DDS pulse gen + timing   |--->| DIR    (uo_out[1])
-                                 |                            |  setup/hold interlocks)   |--->| ENABLE (uo_out[2])
-                                 |                            +---------------------------+    |
-                                 +-------------------------------------------------------------+
-```
+See [High-Level-Block-Diagram.pdf](High-Level-Block-Diagram.pdf).
 
 ---
 
