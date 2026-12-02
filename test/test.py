@@ -20,14 +20,14 @@ INT_PIN = 0x08
 MOTOR_PINS = 0x07
 
 
-async def initialize(dut):
+async def initialize(dut, clock_impl=None):
     global _pins
     _pins = 2
     dut.ena.value = 1
     dut.ui_in.value = 2  # CS idle high
     dut.uio_in.value = 0
     dut.rst_n.value = 0
-    cocotb.start_soon(Clock(dut.clk, 100, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 100, unit="ns", impl=clock_impl).start())
     await Timer(731, unit="ns")
     dut.rst_n.value = 1
     await Timer(1000, unit="ns")
@@ -160,12 +160,13 @@ def _safe_pins(value):
 
 
 class MotorModel:
-    """One legal x4 encoder count per STEP rising edge, with optional lost steps."""
+    """One legal x4 encoder count per STEP, unless a step is lost or blocked."""
     def __init__(self, dut):
         self.dut = dut
         self.position = 0
         self.phase = 0
         self.drop_next = False
+        self.blocked = False
         self.steps = 0
         self.rises = []
         self.widths = []
@@ -194,12 +195,13 @@ class MotorModel:
                 self.rises.append(now)
                 if self.drop_next:
                     self.drop_next = False
-                else:
+                elif not self.blocked:
                     # Encoder response is asynchronous to clk and arrives well
                     # before the next possible pulse at the 4 kHz rate cap.
                     direction = 1 if pins & 2 else -1
                     await Timer(500, unit="ns")
-                    self.advance(direction)
+                    if not self.blocked:
+                        self.advance(direction)
             elif self.previous & 1 and not pins & 1:
                 self.widths.append(now - self.rise)
             self.previous = pins
@@ -263,6 +265,63 @@ async def closed_loop_moves_and_disturbance(dut):
     assert motor.widths and min(motor.widths) >= 5_000_000, motor.widths
     assert int(dut.uio_oe.value) == 0
     assert int(dut.uio_out.value) == 0
+
+
+@cocotb.test()
+async def sustained_motor_blockage_and_release(dut):
+    """Trapezoidal 0 -> 1200 -> 0 trip with a one-second outward shaft blockage."""
+    # Keep the full 10 MHz timing without Python callbacks on every clock edge.
+    await initialize(dut, clock_impl="gpi")
+    motor = MotorModel(dut)
+    cocotb.start_soon(motor.run())
+    await spi_frame(dut, 0xC007)  # maximum acceleration, ~4000 steps/s ceiling
+    await spi_frame(dut, 0x8000 | 1200)
+    set_input(dut, 5, 1)
+    await Timer(200, unit="ms")  # block during the outward cruise
+    assert 0 < motor.position < 1200, "blockage must interrupt a moving shaft"
+    cruise_gaps = [b - a for a, b in zip(motor.rises, motor.rises[1:])]
+    assert sum(abs(gap - 250_000_000) < 10_000 for gap in cruise_gaps) > 100, \
+        "outward move never reached the 4 kHz cruise"
+
+    motor.blocked = True
+    held_position, held_phase = motor.position, motor.phase
+    for _ in range(4):
+        steps_before = motor.steps
+        await Timer(250, unit="ms")  # one-second total hold, plus status reads
+        assert (motor.position, motor.phase) == (held_position, held_phase), \
+            "encoder moved while the shaft was held"
+        assert motor.steps > steps_before, "controller stopped attempting correction"
+        status = await spi_frame(dut, 0)
+        assert status & STATUS_BUSY, "blocked move stopped reporting BUSY"
+        assert not status & STATUS_AT_TARGET, "blocked shaft reported AT_TARGET"
+        assert not status & STATUS_FAULT, "stationary encoder raised a fault"
+        assert int(dut.uo_out.value) & 0x04, "driver disabled during blockage"
+
+    # Release the shaft without changing TARGET, toggling enable, or resetting.
+    motor.blocked = False
+    await wait_settled(dut, timeout_us=600000)
+    assert motor.position == 1200, "released motor missed the original target"
+    steps_after = motor.steps
+    await Timer(30, unit="ms")
+    assert motor.position == 1200, "motor drifted after recovery"
+    assert motor.steps == steps_after, "controller kept stepping after recovery"
+    assert await spi_frame(dut, 0) == STATUS_AT_TARGET
+
+    # Match trapezoidal_round_trip's return leg after the recovered outward move.
+    await spi_frame(dut, 0x8000)
+    await wait_settled(dut, timeout_us=600000)
+    assert motor.position == 0
+    assert motor.steps - steps_after == 1200, "return leg did not move directly to zero"
+    return_rises = motor.rises[steps_after:]
+    gaps = [b - a for a, b in zip(return_rises, return_rises[1:])]
+    assert sum(abs(gap - 250_000_000) < 10_000 for gap in gaps) > 100, \
+        "return move never reached the 4 kHz cruise"
+    assert gaps[0] > 2 * min(gaps) and gaps[-1] > 2 * min(gaps), \
+        "return move did not accelerate and decelerate"
+    steps_after = motor.steps
+    await Timer(30, unit="ms")
+    assert motor.position == 0 and motor.steps == steps_after
+    assert await spi_frame(dut, 0) == STATUS_AT_TARGET
 
 
 @cocotb.test(skip=os.environ.get("GATES") == "yes")
