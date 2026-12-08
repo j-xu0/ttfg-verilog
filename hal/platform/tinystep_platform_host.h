@@ -9,10 +9,12 @@
 
 /*
  * Host platform: a simulated chip, for tests. Same 16-bit frame protocol as
- * src/stepper_spi.v -- writes silently rejected while busy, any read acks
+ * src/stepper_spi.v -- pre-commit snapshot on every frame, writes rejected
+ * while busy, any read acks
  * sticky faults, INT on done or fault, motion-enable low aborts. No hardware,
  * no allocation, no threads: simulated time advances one control tick per
- * wait_event call.
+ * wait_event call. This is a transaction-level model, not a cycle-accurate RTL
+ * simulation; it does not model events arriving within a frame.
  */
 
 tinystep_platform_spi *tinystep_host_spi(void);
