@@ -115,16 +115,16 @@ This table lists planned milestones and who owned what.
 
 The build follows [ECE298A Stepper Driver Proposal](../ECE298A%20Stepper%20Driver%20Proposal.pdf) and [ECE298A Stepper Motor Driver Project Proposal](../ECE298A%20Stepper%20Motor%20Driver%20Project%20Proposal.pdf).
 
-| Week | Milestone | Proof | Status |
-| --- | --- | --- | --- |
-| Oct 1 | Proposal agreed | Root proposals above | done |
-| Oct 18 | First RTL with SPI, encoder, timebase and planner | src stepper_spi.v, quadrature_decoder.v, motion_engine.v and test README | done |
-| Oct 20 | Closed loop integration from SPI target to STEP pulses | src project.v and shared_motion_controller.v with closed loop tests | done |
-| Nov 17 | One tile fit with P-only control (scope moved from PI with feedforward to P-only fixed gain to fit one tile) | experiments docs area.md and implementation.md | done |
-| Nov 26 | Hardening with clean GDS and precheck | CI run 44132561693 and SDF gate sim harness | done |
-| Dec 1 | Submission package with overview, waves and proof | docs info.md, waves.md and BIBO proof PDF | done |
-
-| Name | Block owned | Deliverable |
+| Week | Milestone | Status |
 | --- | --- | --- |
-| Nick Armstrong | Area closure, status link, HAL and docs with hardening and coverage | RTL, verification, hardening and docs |
-| Jason Xu | SPI, encoder, planner and closed loop integration with fault handling | RTL and verification |
+| Oct 1 | Proposal agreed in root proposals above | done |
+| Oct 18 | First RTL with encoder, planner, SPI and timebase in src and test README | done |
+| Oct 20 | Closed loop integration from SPI target to STEP pulses in project top with closed loop tests | done |
+| Nov 17 | One tile fit with P-only control in area notes and shared controller (scope moved from PI with feedforward to P-only fixed gain to fit one tile) | done |
+| Nov 26 | Hardening with clean GDS and precheck in CI run 44132561693 with SDF gate sim | done |
+| Dec 1 | Submission package with overview, waves and proof in info, waves and BIBO proof | done |
+
+| Name | Block owned |
+| --- | --- |
+| Nick Armstrong | Encoder and planner with area closure, status link, HAL and docs |
+| Jason Xu | Async input hardening with SPI fault handling and closed loop tests |
