@@ -1,19 +1,12 @@
 # P&R and timing closure
 
-Silicon proof for TinyStep (`tt_um_j_xu0_stepper`): it fits the tile, routes clean, and meets 10 MHz across all PVT corners. One known waived violation (clock fanout, [#14](https://github.com/j-xu0/ttfg-verilog/issues/14)).
-
-Provenance: GDS run [`46782004190`](https://github.com/j-xu0/ttfg-verilog/actions/runs/46782004190) on `main@3cea861`, flow `tt-gds-action@ttgf26a` (LibreLane/OpenROAD), PDK `gf180mcu@54435919`. Numbers below are pasted from `GDS_logs/runs/wokwi/55-openroad-stapostpnr/summary.rpt` and `final/metrics.{csv,json}` — same names, 4 decimals.
-
-* Tile: **1x1**. Core `51967 um²` (`3.36 3.92 – 343.28 156.8`), die `55712 um²`.
-* Clock: **`clk`, period 100.0000 ns (10 MHz)**, propagated, `uncertainty 0.25 / transition 0.15 / input+output delay 20.0 / load 0.0729` (generated SDC).
+The chip fits the 1x1 tile and meets 10 MHz with room to spare. Worst case still arrives about 14 ns early, and the tightest hold margin is about 0.22 ns. Both stay positive across every temperature, voltage, and process corner. One waiver carries forward, and it is documented below.
 
 ![Routed die](routed-die.png)
 
-Full GDS + SDF/SPEF per corner: `GDS_logs` artifact of the run above (`runs/wokwi/final/gds/`, `.../55-openroad-stapostpnr/<corner>/`), interactive viewer on the `viewer` job.
+Look at the dense core in the middle. The horizontal stripes are the standard-cell rows, fully placed with almost no gaps. The vertical lines are the upper metal running over them. There are no empty corners left to grow into, which is why the density numbers below matter.
 
-## PVT timing (setup / hold)
-
-`PASS = viol == 0 && TNS == 0`. Worst setup is the `rst_n` input path (pays the 20 ns input-delay assumption), not core logic — reg-to-reg is `+68.3649 / +0.2168`.
+Timing closes clean. The table gives the full precision. In round numbers, setup never drops below 13 ns and hold never drops below 0.2 ns. No corner has a single violating path.
 
 | Corner | Setup worst slack (ns) | Hold worst slack (ns) | Setup TNS | Hold TNS | Setup viol | Hold viol | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -28,28 +21,54 @@ Full GDS + SDF/SPEF per corner: `GDS_logs` artifact of the run above (`runs/wokw
 | max_ss_125C_3v00 | 13.5998 | 1.4763 | 0.0000 | 0.0000 | 0 | 0 | PASS |
 | max_ff_n40C_3v60 | 48.0872 | 0.2179 | 0.0000 | 0.0000 | 0 | 0 | PASS |
 
-Headroom: `clock period_min 54.91 ns → fmax 18.21 MHz` at worst (`max_ss`); `26.75 / 37.39` nom, `15.00 / 66.65` fast. Skew `~0.11 ns` (latency `2.96–3.07 ns`). Pre-route was `-1.5136 / 247 viol` at `nom_ss` — closed by repair.
+A verdict of PASS means zero violating paths and zero total violation. The tightest setup corner is hot, slow silicon at low voltage. The tightest hold corner is cold, fast silicon at high voltage. That split is expected. Slow silicon threatens setup, fast silicon threatens hold.
 
-## Utilization
+The slowest the clock could run is about 18 MHz at the worst corner. Typical silicon reaches about 37 MHz. So at 10 MHz we run at roughly half the worst-case limit. Clock skew is small, about a tenth of a nanosecond against a 100 ns period. Not a concern.
 
-Placement — movable logic only (the routability number): placed `44620.63 um²` / free `50439.11 um²`, minimum feasible `0.8800`, new target `0.8846` after filler compensation (`GPL-1002/1003/1004/0063`; requested `0.60` auto-raised via `GPL-0302`). The `87.372%` initial estimate (`GPL-0019`) is superseded by this.
+It did not start clean. Before routing there was a 1.5 ns setup miss over a few hundred paths. Detail repair closed it to zero. That is normal.
 
-Post-fill — with fillers, what ships: `design__instance__utilization 0.9535` = `stdcell 49552.2 / core 51967`. Routing adds wires, not cells, so this is the post-routing density. Flow metrics (`design__*`):
+## How full the tile is
 
-* `instance__count 2741` (`stdcell 2098`): `sequential 278 / multi_input 984 / inverter 160 / buffer 2 / clock_buffer 21 / clock_inverter 8 / timing_repair 197 / tie 22 / tap 348 / fill 643 / endcap 78`
-* `instance__area 51967` (`stdcell 49552.2`: `sequential 20632.7 / multi 19339.7 / repair 4566.0 / fill 2414.7 / inverter 1413.7 / clock_buf 1356.6 …`), `utilization 0.9535`, `rows 39 / sites 23673`, `wirelength 140977 / vias 14872`
-* CTS: 17 buffers (`14× clkbuf_8` leaf + `3× clkbuf_16`), 278 sinks, fanout `7:2, 17:2, 18:1, 19:2, 20:5, 21:2, 23:2`
+Two numbers get confused, so here they are separated. Placement density describes only the logic the placer can move. Post-fill utilization describes everything on the finished chip, fillers included. Routing only adds wires, so the second number is the post-routing answer.
 
-## Limits (honest FAILs included)
+Placement is tight. Logic covers about 44.6k of 50.4k free square microns, for a density of 0.88 rising to 0.88 after filler adjustment. We asked for 0.60 and the tool raised it because the design does not fit any looser. An early estimate of 87 percent is obsolete now.
 
-Constraints: `MAX_TRANSITION 3.0 / MAX_FANOUT 10 / MAX_CAP 0.20`.
+What ships is fuller. Standard cells cover about 95 percent of the core. The census is 2,098 standard cells out of 2,741 instances: 278 sequential, 984 multi-input, 160 inverters, 197 timing repair buffers, plus the clock tree of 21 buffers and 8 inverters driving 278 sinks. The rest is fill, taps, and ties. Rows are full at 39, with about 141k of wire and 15k vias.
 
-| Check | Violations | Verdict |
-|---|---:|---|
-| `design__max_cap_violation__count` | 0 (all corners) | PASS |
-| `design__max_fanout_violation__count` | 14 (all corners — clock leafs at 17–23 loads) | FAIL, waived [#14](https://github.com/j-xu0/ttfg-verilog/issues/14): fix (`CTS_SINK_CLUSTERING_SIZE 10`) killed placement (`DPL-0036` @ 0.95 util); setup/hold 0/0 + dual-corner SDF green retained |
-| `design__max_slew_violation__count` | 444 (`342 nom_ss / 444 max_ss / 265 min_ss / 33 max_tt / 15 nom_tt / 0 ff`) — ~430 data nets at ~3.17 vs 3.0 ns plus the 14 clock leafs at ~22 vs 10 ns | FAIL-informational, flow still passes (`DEFAULT_MAX_TRAN null`); no clock-slew-driven setup/hold violation |
+| Quantity | Value |
+|---|---:|
+| Tile | 1x1 |
+| Core area (um2) | 51967.0000 |
+| Die area (um2) | 55712.0000 |
+| Placed logic area (um2) | 44620.6337 |
+| Free area (um2) | 50439.1104 |
+| Placement density | 0.8846 |
+| Post-fill utilization | 0.9535 |
+| Standard-cell area (um2) | 49552.2000 |
+| Instances, standard cells | 2741, 2098 |
+| Clock buffers, sinks | 17, 278 |
 
-## Signoff
+## Limits, including the failures
 
-`DRT 0` (`100 → 0`), `antenna 0/0`, `magic_drc 0`, `illegal_overlap 0`, `LVS match`, `power_grid 0`, `latch/unmapped 0`, `precheck PASS`, `gl_test PASS`, `sdf max_ss_125C_3v00 PASS`, `sdf min_ff_n40C_3v60 PASS`. (Run-level red is `viewer`/Pages deploy only.)
+Three electrical rules were checked. Capacitance passes everywhere. The other two do not, and the chip still works. Here is why in plain language.
+
+Fanout fails in 14 places on every corner. Each is a clock leaf buffer driving 17 to 23 flip-flops against a limit of 10. The edges there are slow, around 22 ns. We waived this ourselves in issue 14. Splitting the leafs into smaller groups killed placement outright at 95 percent utilization, so there was no route. We kept the 14 overloaded leafs because setup and hold still pass with margin and both timing-annotated gate simulations pass. That is a judgment call, and it is ours.
+
+Slew fails in 444 places. About 430 are data wires missing a 3 ns limit by roughly 0.2 ns. Those do not matter here because setup has 13 ns to spare. The remaining 14 are the same clock leafs above. The flow still finishes because it treats these as advisories, not hard stops.
+
+| Check | Limit | Violations | Verdict |
+|---|---|---:|---|
+| design__max_cap_violation__count | 0.20 | 0 | PASS |
+| design__max_fanout_violation__count | 10 | 14 | FAIL, waived, see above |
+| design__max_slew_violation__count | 3.00 | 444 | FAIL, informational, see above |
+
+Signoff is otherwise green. Zero routing violations after starting from 100. Zero antenna, DRC, overlap, and power-grid violations. Netlist comparison matches. Precheck, plain gate test, and both timing-annotated gate simulations pass.
+
+## Reproduce
+
+* GDS run 46782004190 on main at commit 3cea861, flow tt-gds-action at ttgf26a, PDK gf180mcu at 54435919
+* Clock 100 ns from generated SDC with uncertainty 0.25, transition 0.15, input and output delay 20.0, pin load 0.0729
+* Timing: runs/wokwi/55-openroad-stapostpnr/summary.rpt and per-corner clock, skew, violator, SDF, and Liberty files
+* Area: runs/wokwi/28-openroad-globalplacement/openroad-globalplacement.log and final/metrics.csv with design, timing, clock, and power field names
+* Layout: runs/wokwi/final/gds plus the KLayout render copied to docs/routed-die.png
+* Prior reports on other commits, including the 0.83 density figure, do not apply to this run
