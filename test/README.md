@@ -1,5 +1,15 @@
 # Verification
 
+Results first, procedure after. Full per-test record lives in
+docs/test-evidence.md; all counts below are from the 2026-12-08 runs on
+commit 3cea861.
+
+| Suite | Tests | Passing | Source |
+|---|---|---|---|
+| Module sweep (pytest, five files) | 18 nodes | 18 / 18, 107 s wall | CI test.yaml, same command as below |
+| Chip integration (make) | 19 | 19 / 19, 1426 s wall | test/results.xml |
+| Host HAL (ctest) | 2 | 2 / 2 | hal/build |
+
 Install Icarus Verilog and make, then run from the repository root:
 
 ```sh
