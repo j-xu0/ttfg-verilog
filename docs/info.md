@@ -126,5 +126,5 @@ The build follows [ECE298A Stepper Driver Proposal](../ECE298A%20Stepper%20Drive
 
 | Name | Block owned |
 | --- | --- |
-| Nick Armstrong | Quadrature decoder and encoder fault checks, trapezoidal planner and shared controller, Q11 retarget and P-only area closure for one tile fit, SPI status word and interrupt pin, portable C HAL, SDF gate sim and toggle coverage, stability proof and block diagram, chip overview and demo waves |
-| Jason Xu | SPI registers and framing, control timebase, closed loop integration from target to STEP pulses, STEP timing and fault recovery with settling, motion disable latch and deselected frame abort, async input hardening with majority voting, blockage recovery test and docs move |
+| Nick | Quadrature decoder and encoder fault checks, trapezoidal planner and shared controller, Q11 retarget and P-only area closure for one tile fit, SPI status word and interrupt pin, portable C HAL, SDF gate sim and toggle coverage, stability proof and block diagram, chip overview and demo waves |
+| Jason | SPI registers and framing, control timebase, closed loop integration from target to STEP pulses, STEP timing and fault recovery with settling, motion disable latch and deselected frame abort, async input hardening with majority voting, blockage recovery test and docs move |
