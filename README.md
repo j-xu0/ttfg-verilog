@@ -12,3 +12,5 @@ More docs are at:
 - [Chip overview, pinout, and how it works](docs/info.md)
 - [Stability proof](docs/ECE298A-BIBO-proof.pdf)
 - [Demo waveforms](docs/waves.md)
+- [ECE298A Stepper Driver Proposal](ECE298A%20Stepper%20Driver%20Proposal.pdf)
+- [ECE298A Stepper Motor Driver Project Proposal](ECE298A%20Stepper%20Motor%20Driver%20Project%20Proposal.pdf)

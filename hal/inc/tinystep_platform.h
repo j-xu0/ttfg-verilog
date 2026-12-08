@@ -36,12 +36,16 @@ typedef void (*tinystep_isr)(struct tinystep_s *ts);
 /***** FUNCTIONS ******/
 
 /**
- * Perform a 16 bit SPI transfer, including CS assertion/deassertion.
+ * Transfer one 16-bit mode-0 frame, MSB first, per stepper_spi.v timing.
+ * Serialize calls, keep the project selected through commit, and wait for commit
+ * before returning. RX is the CS-assertion snapshot; reads acknowledge faults/INT
+ * unless a new event arrives during the frame.
  * 
  * @param[in] spi Platform-specific SPI context.
  * @param[in] tx 16 bits to be sent, MSB first.
- * @param[out] rx Resulting 16 bits acquired from the transfer.May be NULL, in which case the received bits should be discarded.
- * @returns Zero on success, a negative number for a non-retryable error, a positive number for a retryable error.
+ * @param[out] rx Resulting 16 bits acquired from the transfer. May be NULL, in which case the received bits should be discarded.
+ * @returns Zero on success; positive only if no commit/ack was possible (retryable);
+ *          negative otherwise, including an unknown commit or lost response.
  */
 int tinystep_platform_xfer16(tinystep_platform_spi *spi, uint16_t tx, uint16_t *rx);
 
@@ -73,7 +77,8 @@ int tinystep_platform_write_gpio(tinystep_platform_gpio *gpio, bool value);
 int tinystep_platform_post_event(tinystep_platform_event *event);
 
 /**
- * Check if the given event is blocked.
+ * Wait for or check the binary event. The wait must be bounded so the driver
+ * can poll status when an interrupt edge is missed.
  * 
  * @param[in] event The event to check.
  * @returns Zero if the event is unblocked, a negative number for a non-retryable error, a positive number for a retryable error, including the event being blocked.

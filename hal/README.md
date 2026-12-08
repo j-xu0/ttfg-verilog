@@ -18,3 +18,7 @@ tests run with no hardware.
 Settled design decisions are in [DESIGN.md](DESIGN.md).
 
 `compile_commands.json` is generated in `hal/build/` and symlinked to `hal/`; both are gitignored.
+
+See [tinystep.h](inc/tinystep.h) for move/status semantics and
+[tinystep_platform.h](inc/tinystep_platform.h) for SPI timing and retry requirements.
+The host model tests transactions, not physical timing or events within a frame.

@@ -4,7 +4,6 @@
 /* Status word bits, from stepper_spi.v. */
 #define STATUS_BUSY    (1u << 14)
 #define STATUS_AT_TGT  (1u << 13)
-#define STATUS_FAULT   (1u << 12)
 #define STATUS_RANGE   (1u << 1)
 #define STATUS_ENCODER (1u << 0)
 
@@ -40,6 +39,7 @@ static struct {
     bool range_fault;
     bool encoder_fault;
     bool motion_enabled;
+    bool command_pending;
     bool stall;
     bool event_posted;
     uint32_t ticks_left;
@@ -88,7 +88,6 @@ static uint16_t status_word(void) {
     if (chip.at_target) word |= STATUS_AT_TGT;
     if (chip.range_fault) word |= STATUS_RANGE;
     if (chip.encoder_fault) word |= STATUS_ENCODER;
-    if (chip.range_fault || chip.encoder_fault) word |= STATUS_FAULT;
 
     return word;
 }
@@ -99,8 +98,10 @@ int tinystep_platform_xfer16(tinystep_platform_spi *spi, uint16_t tx, uint16_t *
     if (frame_count < FRAME_LOG) frame_log[frame_count] = tx;
     frame_count++;
 
+    /* Every frame returns the pre-commit snapshot, including dropped writes. */
+    if (rx != NULL) *rx = status_word();
+
     if ((tx & 0x8000u) == 0) {
-        if (rx != NULL) *rx = status_word();
         /* Any read acknowledges the sticky faults. */
         chip.range_fault = false;
         chip.encoder_fault = false;
@@ -117,7 +118,12 @@ int tinystep_platform_xfer16(tinystep_platform_spi *spi, uint16_t tx, uint16_t *
     switch ((tx >> 13) & 3u) {
     case REG_TARGET:
         chip.target = (int16_t)value;
-        if (chip.motion_enabled) start_move();
+        chip.at_target = false;
+        chip.command_pending = !chip.range_fault && !chip.encoder_fault;
+        if (chip.command_pending && chip.motion_enabled) {
+            chip.command_pending = false;
+            start_move();
+        }
         break;
     case REG_RESERVED:
         break;
@@ -129,6 +135,8 @@ int tinystep_platform_xfer16(tinystep_platform_spi *spi, uint16_t tx, uint16_t *
         if (payload == 0 && !chip.motion_enabled) {
             chip.position = 0;
             chip.target = 0;
+            chip.at_target = false;
+            chip.command_pending = false;
         }
         break;
     default:
@@ -150,6 +158,10 @@ int tinystep_platform_register_isr(tinystep_platform_isr_init *isr_init,
 int tinystep_platform_write_gpio(tinystep_platform_gpio *gpio, bool value) {
     (void)gpio;
     chip.motion_enabled = value;
+    if (value && chip.command_pending && !chip.range_fault && !chip.encoder_fault) {
+        chip.command_pending = false;
+        start_move();
+    }
     if (!value) {
         /* Motion enable low aborts the active command. */
         chip.busy = false;
@@ -193,6 +205,7 @@ void tinystep_host_reset(void) {
     chip.range_fault = false;
     chip.encoder_fault = false;
     chip.motion_enabled = false;
+    chip.command_pending = false;
     chip.stall = false;
     chip.event_posted = false;
     chip.ticks_left = 0;
@@ -224,6 +237,7 @@ void tinystep_host_inject_fault(bool range_fault, bool encoder_fault) {
     chip.range_fault = chip.range_fault || range_fault;
     chip.encoder_fault = chip.encoder_fault || encoder_fault;
     chip.busy = false;
+    chip.command_pending = false;
     chip.at_target = false;
     raise_int();
 }

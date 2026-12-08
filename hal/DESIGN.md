@@ -33,9 +33,16 @@ Costs a few polls bounded by `max_polls`; saves a counter, a drain and a re-arm 
 **Status and result are separate namespaces.** `TINYSTEP_STATUS_*` is what the chip reported,
 `TINYSTEP_RESULT_*` is how the call ended; never assign one to the other, as their numeric
 overlap already caused a real bug. The decode is total — every 16-bit word maps to a status —
-which keeps `move()`'s `default:` dead.
+which keeps `move()`'s `default:` dead. Reserved response bits map to INVALID.
+BUSY wins over AT_TARGET, and faults win over both; IDLE is not completion.
 
 **Asserts are for source bugs, error codes for data.** Asserts: NULL handles, calling before
 `config()`, out-of-range compile-time constants such as `max_accel`. Error codes: values a caller
 may legitimately hold (an out-of-range `pos`) and anything from the environment (bus errors,
 exhausted retries). Never clamp a position; never assert on wire or sensor data.
+
+**Write acceptance.** BUSY in the write snapshot means rejected. A preflight read
+can race the write and clear faults.
+
+**Completion.** Poll after bounded event waits; interrupt edges can be missed.
+`max_polls` counts logical polls; timeout leaves motion running.

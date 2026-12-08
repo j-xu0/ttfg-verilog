@@ -1,5 +1,14 @@
 # Verification
 
+Results come before procedure. The full per-test record lives in
+docs/test-evidence.md, and every count below was run as of tapeout.
+
+| Suite | Tests | Passing |
+|---|---|---|
+| Module sweep (pytest, five files) | 18 nodes | 18 / 18, 107 s wall |
+| Chip integration (make) | 19 | 19 / 19, 1426 s wall |
+| Host HAL (ctest) | 2 | 2 / 2 |
+
 Install Icarus Verilog and make, then run from the repository root:
 
 ```sh
