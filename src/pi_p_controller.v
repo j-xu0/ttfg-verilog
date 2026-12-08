@@ -1,6 +1,6 @@
 `default_nettype none
 // Fixed-gain P position control: clamp integer error to +/-32, scale by 2^9
-// (Q11), then clamp to vmax. No feedforward or runtime Kp; SPI addr 1 is reserved.
+// (Q11), then clamp to vmax. No feedforward or runtime Kp. SPI addr 1 is reserved.
 module pi_p_controller (
     input wire clk, rst_n, enable, clear, accept,
     input wire signed [23:0] reference_position,

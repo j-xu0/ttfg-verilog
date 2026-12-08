@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 `default_nettype none
 // Each idle tick publishes fixed-Kp feedback, then advances the serial planner.
-// clear_control or !control_enable zeros the command without stopping the planner;
+// clear_control or !control_enable zeros the command without stopping the planner.
 // !enable aborts both. Ticks during planner work are ignored.
 module shared_motion_controller #(parameter integer STABLE_CONFIG=0) (
     input wire clk, rst_n, enable, control_enable, clear_control, start, tick,

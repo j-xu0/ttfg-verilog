@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 `default_nettype none
 
-// Registered clock enable; consumers use clk. CLOCK_HZ must be a positive
+// Registered clock enable. Consumers use clk. CLOCK_HZ must be a positive
 // exact multiple of positive CONTROL_HZ (default: 10 MHz / 1000 Hz).
-// Reset restarts the interval; disabling clears the pulse and freezes phase.
+// Reset restarts the interval. Disabling clears the pulse and freezes phase.
 module control_timebase #(
     parameter integer CLOCK_HZ = 10000000,
     parameter integer CONTROL_HZ = 1000

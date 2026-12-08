@@ -3,7 +3,7 @@
 `default_nettype none
 
 // 10 MHz, 1 kHz controller. Absolute signed encoder counts are motor-step units.
-// TARGET commits arm a move; disable/fault aborts and requires a fresh TARGET.
+// TARGET commits arm a move. Disable/fault aborts and requires a fresh TARGET.
 module tt_um_j_xu0_stepper (
     input  wire [7:0] ui_in,
     output wire [7:0] uo_out,
@@ -94,7 +94,7 @@ module tt_um_j_xu0_stepper (
       previous_sign <= position[12];
       busy_last <= busy_core;
       // With one-count updates, the old sign and new endpoint detect signed wrap.
-      // Fault instead of correcting across the absolute range; reset sets zero.
+      // Fault instead of correcting across the absolute range. Reset sets zero.
       if (fault_clear_pulse) range_fault <= 0;
       if (range_event) range_fault <= 1;
       if (zero_position_pulse) previous_sign <= 0;

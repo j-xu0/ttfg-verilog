@@ -2,12 +2,12 @@
 `default_nettype none
 
 // Oversampled SPI mode 0, MSB first: {write, address[1:0], payload[12:0]}.
-// Exactly 16 bits commit on CS rising; deselection aborts without acknowledgement.
-// Writes require snapshot BUSY=0; reads acknowledge unless a new event arrives.
+// Exactly 16 bits commit on CS rising. Deselection aborts without acknowledgement.
+// Writes require snapshot BUSY=0. Reads acknowledge unless a new event arrives.
 module stepper_spi (
     input wire clk, rst_n,
     input wire selected,
-    // SCLK half-periods and CS setup/hold need >=4 clocks; CS needs >=4 high after reset.
+    // SCLK half-periods and CS setup/hold need >=4 clocks. CS needs >=4 high after reset.
     // MOSI needs >=2 clocks before rising SCLK and must hold until falling SCLK.
     // A frame active at reset is ignored.
     input wire sclk, cs_n, mosi,
@@ -70,7 +70,7 @@ module stepper_spi (
                       bit_count == 5'd15 ? frame_fault[0] : 1'b0;
     assign miso = selected && selected_sync && active && !cs_voted ? status_bit : 1'b0;
 
-    // Assume write until the first bit proves otherwise; hold motion starts
+    // Assume write until the first bit proves otherwise. Hold motion starts
     // through CS release so snapshot BUSY matches the write decision.
     assign frame_holds_motion = selected_at_cs && cs_armed && !cs_voted && frame_write;
 
@@ -144,7 +144,7 @@ module stepper_spi (
             end else if (!cs_last && cs_voted) begin
                 active <= 1'b0;
                 if (active && bit_count == 5'd16) begin
-                    // Reads ignore address/payload and acknowledge faults/INT; writes never do.
+                    // Reads ignore address/payload and acknowledge faults/INT. Writes never do.
                     if (!rx_shift[15]) begin
                         if (!event_during_frame && !event_now) begin
                             fault_clear_pulse <= 1'b1;
@@ -192,7 +192,7 @@ module stepper_spi (
                 end
             end
 
-            // New events override acknowledgement; poll again while INT stays high.
+            // New events override acknowledgement. Poll again while INT stays high.
             if (event_now)
                 int_pending <= 1'b1;
         end

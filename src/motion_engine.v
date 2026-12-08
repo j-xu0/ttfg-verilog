@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 `default_nettype none
-// Bit-serial trapezoidal planner; pi_p_controller handles P-only feedback.
-// Q11 position is 24 bits (13 integer); Q11 velocity is signed 14 bits.
-// STABLE_CONFIG=1 requires stable target/profile; otherwise latch them at start.
+// Bit-serial trapezoidal planner. pi_p_controller handles P-only feedback.
+// Q11 position is 24 bits (13 integer). Q11 velocity is signed 14 bits.
+// STABLE_CONFIG=1 requires stable target/profile. Otherwise latch them at start.
 module motion_engine #(parameter integer STABLE_CONFIG=0) (
     input wire clk, rst_n, enable, start, tick, // Ticks during work are ignored.
     input wire signed [12:0] start_position, target_position, // Launch origin and goal.
@@ -46,7 +46,7 @@ module motion_engine #(parameter integer STABLE_CONFIG=0) (
                 operand=negative ? GOAL : POSITION_SIGNED; subtract=1;
             end
             ACCEL, ACCEPT_SPEED: begin operand_a=SPEED; operand=ACCELERATION; end
-            // acc already holds min(s+a, vmax); adding S(s) yields S(candidate).
+            // acc already holds min(s+a, vmax). Adding S(s) yields S(candidate).
             // Holding at the limit keeps S unchanged, so add nothing.
             TRIAL, ACCEPT_ADD: begin
                 operand_a=capped && at_limit ? ZERO : ACCUMULATOR;
@@ -57,18 +57,18 @@ module motion_engine #(parameter integer STABLE_CONFIG=0) (
             DEC_STOP: begin operand_a=STOPPING; operand=SPEED; subtract=1; end
             DEC_SPEED: begin operand_a=SPEED; operand=ACCELERATION; subtract=1; end
             CAP_SPEED, LOAD_LIMIT: operand_a=LIMIT;
-            // Snap to goal within one step; otherwise reconstruct from the residue.
+            // Snap to goal within one step. Otherwise reconstruct from the residue.
             POSITION: begin operand_a=GOAL; operand=finishing ? ZERO : DISTANCE;
                               subtract=!negative && !finishing; end
             default: begin end
         endcase
     end
-    // Fixed velocity ceiling; acceleration remains profile-selected.
+    // Fixed velocity ceiling. Acceleration remains profile-selected.
     localparam [12:0] VMAX = 13'd8191;
     assign vmax = VMAX;
     wire [ACCEL_BITS-1:0] accel = profile_acceleration(profile);
     wire signed [23:0] goal_q11 = {goal, 11'b0};
-    // The full position register rotates during every position pass; DIST and
+    // The full position register rotates during every position pass. DIST and
     // POSITION replace it with the remaining distance and restore it again.
     wire position_bit = reference_position[0];
     wire position_signed_bit = bit_index < 24 ? reference_position[0] :
@@ -91,7 +91,7 @@ module motion_engine #(parameter integer STABLE_CONFIG=0) (
     assign calculating = state != IDLE || working;
     assign planner_calculating = calculating;
 
-    // Only a speed increase grows the brake sum; holding adds no cruise term.
+    // Only a speed increase grows the brake sum. Holding adds no cruise term.
     wire at_limit = !grow;
     wire write_position = state == ADVANCE || state == DIST || state == POSITION;
     wire write_speed = state == ACCEPT_SPEED || state == DEC_SPEED ||
