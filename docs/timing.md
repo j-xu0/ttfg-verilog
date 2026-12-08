@@ -50,6 +50,6 @@ Fanout fails in 14 places on every corner because each final clock driver suppli
 |---|---|---:|---|
 | design__max_cap_violation__count | 0.20 | 0 | PASS |
 | design__max_fanout_violation__count | 10 | 14 | FAIL, waived, see above |
-| design__max_slew_violation__count | 3.00 | 444 | FAIL, informational, see above |
+| design__max_slew_violation__count | 3.00 | 444 | FAIL, informational, data-only misses within setup margin |
 
 Signoff is otherwise green because routing violations fell from 100 to zero, while antenna, DRC, overlap, and power-grid checks all report zero and netlist comparison matches. Precheck, the plain gate test, and both gate simulations with real delay data pass on the same run.
