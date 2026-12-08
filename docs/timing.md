@@ -26,7 +26,7 @@ Here PASS means no path violates its check and the summed violation is zero. Whi
 At the worst corner the clock could reach about 18 MHz, while typical silicon reaches about 37 MHz, so running at 10 MHz leaves roughly half the worst-case limit unused. Because clock skew stays near a tenth of a nanosecond against a 100 ns period, it consumes only a small share of the budget.
 
 ## Routing space
-Area constrained this project throughout because logic covers about 44.6k of 50.4k free square microns, for a density of 0.88 rising to 0.88 after filler adjustment. After routing, standard cells cover about 95 percent of the core. Of the 2,741 instances, 2,098 are standard cells, including 278 sequential elements, 984 multi-input gates, 160 inverters, and 197 timing repair buffers. A clock tree of 21 buffers and 8 inverters drives 278 sinks, while fill, taps, and ties make up the rest.
+Area constrained this project throughout because logic covers about 44.6k of 50.4k free square microns, for a density of 0.88. After routing, standard cells cover about 95 percent of the core. Of the 2,741 instances, 2,098 are standard cells, including 278 sequential elements, 984 multi-input gates, 160 inverters, and 197 timing repair buffers. A clock tree of 21 buffers and 8 inverters drives 278 sinks, while fill, taps, and ties make up the rest.
 | Quantity | Value |
 |---|---:|
 | Tile | 1x1 |
