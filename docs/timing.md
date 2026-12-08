@@ -25,6 +25,22 @@ Here PASS means no path violates its check and the summed violation is zero. Whi
 
 At the worst corner the clock could reach about 18 MHz, while typical silicon reaches about 37 MHz, so running at 10 MHz leaves roughly half the worst-case limit unused. Because clock skew stays near a tenth of a nanosecond against a 100 ns period, it consumes only a small share of the budget.
 
+## Power usage
+
+Post-PNR OpenROAD report_power at default switching activity puts typical draw near 1.10 mW. Across all nine corners total power stays between 0.91 and 1.35 mW. Leakage stays under 1.1 uW everywhere, so dynamic power sets the total. At the typical corner sequential cells take about 61 percent and the clock tree about 35 percent, with combinational logic near 5 percent. Macros and pads draw nothing.
+
+| Corner | Total (mW) | Internal (mW) | Switching (mW) | Leakage (uW) |
+|---|---:|---:|---:|---:|
+| nom_tt_025C_3v30 | 1.100 | 0.846 | 0.254 | 0.15 |
+| nom_ss_125C_3v00 | 0.924 | 0.712 | 0.210 | 1.09 |
+| nom_ff_n40C_3v60 | 1.330 | 1.026 | 0.304 | 0.18 |
+| min_tt_025C_3v30 | 1.088 | 0.845 | 0.242 | 0.15 |
+| min_ss_125C_3v00 | 0.914 | 0.712 | 0.201 | 1.09 |
+| min_ff_n40C_3v60 | 1.314 | 1.024 | 0.290 | 0.18 |
+| max_tt_025C_3v30 | 1.116 | 0.848 | 0.268 | 0.15 |
+| max_ss_125C_3v00 | 0.936 | 0.713 | 0.222 | 1.09 |
+| max_ff_n40C_3v60 | 1.350 | 1.029 | 0.321 | 0.18 |
+
 ## Routing space
 Area constrained this project throughout because logic covers about 44.6k of 50.4k free square microns, for a density of 0.88. After routing, standard cells cover about 95 percent of the core. Of the 2,741 instances, 2,098 are standard cells, including 278 sequential elements, 984 multi-input gates, 160 inverters, and 197 timing repair buffers. A clock tree of 21 buffers and 8 inverters drives 278 sinks, while fill, taps, and ties make up the rest.
 | Quantity | Value |
