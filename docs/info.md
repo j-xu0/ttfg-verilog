@@ -115,16 +115,16 @@ This table lists planned milestones and who owned what.
 
 The build follows [ECE298A Stepper Driver Proposal](../ECE298A%20Stepper%20Driver%20Proposal.pdf) and [ECE298A Stepper Motor Driver Project Proposal](../ECE298A%20Stepper%20Motor%20Driver%20Project%20Proposal.pdf).
 
-| Week | Milestone | Status |
-| --- | --- | --- |
-| Oct 1 | Proposal agreed in root proposals above | done |
-| Oct 18 | First RTL with encoder, planner, SPI and timebase in src and test README | done |
-| Oct 20 | Closed loop integration from SPI target to STEP pulses in project top with closed loop tests | done |
-| Nov 17 | One tile fit with P-only control in area notes and shared controller (scope moved from PI with feedforward to P-only fixed gain to fit one tile) | done |
-| Nov 26 | Hardening with clean GDS and precheck in CI run 44132561693 with SDF gate sim | done |
-| Dec 1 | Submission package with overview, waves and proof in info, waves and BIBO proof | done |
+| Week | Milestone |
+| --- | --- |
+| Oct 1 | Proposal agreed in root proposals above |
+| Oct 18 | First RTL with encoder, planner, SPI and timebase in src and test README |
+| Oct 20 | Closed loop integration from SPI target to STEP pulses in project top with closed loop tests |
+| Nov 17 | One tile fit with P-only control in area notes and shared controller (scope moved from PI with feedforward to P-only fixed gain to fit one tile) |
+| Nov 26 | Hardening with clean GDS and precheck in CI run 44132561693 with SDF gate sim |
+| Dec 1 | Submission package with overview, waves and proof in info, waves and BIBO proof |
 
 | Name | Block owned |
 | --- | --- |
-| Nick Armstrong | Encoder and planner with area closure, status link, HAL and docs |
-| Jason Xu | Async input hardening with SPI fault handling and closed loop tests |
+| Nick Armstrong | Quadrature decoder and encoder fault checks, trapezoidal planner and shared controller, Q11 retarget and P-only area closure for one tile fit, SPI status word and interrupt pin, portable C HAL, SDF gate sim and toggle coverage, stability proof and block diagram, chip overview and demo waves |
+| Jason Xu | SPI registers and framing, control timebase, closed loop integration from target to STEP pulses, STEP timing and fault recovery with settling, motion disable latch and deselected frame abort, async input hardening with majority voting, blockage recovery test and docs move |
