@@ -1,8 +1,8 @@
 # Verification
 
-Results first, procedure after. Full per-test record lives in
-docs/test-evidence.md; all counts below are from the 2026-12-08 runs on
-commit 3cea861.
+Results come before procedure. The full per-test record lives in
+docs/test-evidence.md, and every count below comes from the 2026-12-08 runs
+on commit 3cea861.
 
 | Suite | Tests | Passing | Source |
 |---|---|---|---|
