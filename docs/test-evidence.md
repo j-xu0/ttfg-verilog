@@ -73,7 +73,7 @@ the flattened netlist too.
 | HAL | config | A pre-existing fault is acked by the config read, exactly two frames go out, and reconfiguring is a no-op. |
 | HAL | move_cmd | Out-of-range targets are rejected before any frame, both signed limits encode, and enable arms while disable aborts. |
 
-## Exact numbers where timing matters
+## Timing
 
 The chip runs at 10 MHz with a divide-by-10000 timebase, so each 1 kHz
 tick is exactly 10000 clocks and settling needs 4 consecutive ticks of exact
@@ -107,14 +107,6 @@ unchanged. BUSY writes, reserved and truncated frames, enabled
 zero-position, and deselected reads all leave registers, position, and
 latched faults untouched while the right flag reads back.
 
-## What the oracles do and do not share
-
-No oracle reuses RTL internals. The STEP checker replays an independent
-unreduced-phase model, the engine harness replays its own trajectory and
-fixed-Kp computation, and the SPI, encoder, and timebase expectations are
-hand-derived from the protocol. Only the serial-sampling test reads
-hierarchy, to pin the workspace ordering nothing else can see.
-
 ## RTL versus gate-level split
 
 Five tests read hierarchy internals and stay skipped with GATES=yes:
@@ -122,41 +114,3 @@ register wiring, write-frame freeze, serial sampling, engine abort phases,
 and synchronized-disable zeroing. Everything else is pins-only and runs
 against the flattened netlist.
 
-## Sim cost
-
-The module sweep finishes in 107 s wall. The chip run takes 1426 s because
-it simulates real milliseconds at full clock, with the far-target run
-slowest at 540 s and the profile sweep next at 391 s. We iterate on the
-module sweep and run the full chip suite before claiming anything.
-
-## Each claim paired to its artifact
-
-Curated traces live in test/waves with a matching save file per FST. We
-open them with gtkwave plus the name from MANIFEST.txt. Committed demo
-captures with observed numbers live in docs/waves.md.
-
-| Claim | Artifact | Observed numbers in the caption |
-|---|---|---|
-| SPI setup write | docs/waves demo_spi_transaction.png | MOSI carries 0xC03F while MISO idles, and the write lands on CS rise |
-| Accel-decel shape | docs/waves demo_trapezoid_full.png | 400 steps run with no cruise while spacing falls then rises |
-| 4 kHz ceiling | docs/waves demo_cruise_top.png | STEP spacing stays locked at 250 us with the command flat |
-| Enable abort | docs/waves demo_enable_drop.png | STEP stops on the spot with enable and busy clears |
-| Encoder fault | docs/waves demo_encoder_fault.png | A double line flip halts STEP and the interrupt latches until the read |
-| Short-move waveform | test/waves e2e__spi_init_short_move.fst plus gtkw | 64 steps produce exactly 64 STEPs with gaps shortest mid-move |
-| All module claims | test/waves spi.fst, encoder.fst, timebase variants, step_dir variants, shared_controller stable and unstable | The set holds 27 FST files with curated saves, as listed in MANIFEST.txt |
-| Full chip history | test/tb.fst plus test/tb.gtkw | Every make run regenerates this pair |
-
-## One bug story
-
-The write-frame freeze test exists because the chip once got this wrong. An
-early version launched a queued target the moment motion enable rose, even
-in the middle of a write frame, so the status word shifted out by that same
-frame said idle while motion had already started. The BUSY verdict disagreed
-with what the pins were doing. The fix was a hold-motion-during-frame gate.
-A queued launch now waits until the frame completes, which makes the frame's
-own BUSY bit the exact answer to whether the write landed. The test pins all
-three sides of it, since BUSY reads zero inside the frame, the in-frame
-write wins over the queued target, and the motor lands on the new target.
-With the gate removed, the mid-frame assertions fail, which is exactly the
-point. A suite with zero failing tests in its history reads as untested,
-and this test is the one that proved the suite can catch a real bug.
