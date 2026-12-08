@@ -108,3 +108,16 @@ The register-wiring test relies on RTL hierarchy and is skipped for flattened ga
 Use an SPI master and a quadrature encoder or logic source for interface tests. Driving a physical motor requires an external power driver for winding commutation and current limiting, since Tiny Tapeout output pins carry logic signals only.
 
 Before connecting hardware, confirm the selected GF180 board's electrical limits and external-driver polarity, and verify the configurable timing and encoder scaling against the chosen hardware before operating a motor. Driver `ENABLE` drops after settling, so this implementation does not maintain holding torque while idle.
+
+---
+
+## Limitations
+
+- When a move finishes, the enable output turns off after arrival is confirmed, because the design does not provide holding torque while idle. While the outputs are disabled, gravity or vibration can move the shaft without any correction, so motion does not resume until the host writes a new target.
+- Correction relies on proportional control with a fixed gain of 0.25 steps per tick per count, although a constant pull such as gravity needs sustained effort to cancel fully. Since there is neither integral action nor a feedforward path, a steady load leaves a lasting offset that proportional effort alone cannot remove.
+- Output pins provide logic signals for step, direction, and enable, but all motor current must come from a separate driver board that handles switching and protection. Because polarity, pulse timing, encoder wiring, and scale differ between hardware choices, those settings must be checked against the connected motor and driver before operation.
+- Position uses signed 13 bit values from negative 4096 through positive 4095 for both the requested target and the measured encoder count. If motion would cross that boundary, the controller reports a range fault and stops, since it does not continue counting into a following turn.
+- Loop behavior cannot be tuned at run time, because gain, filtering, and update rate are set in hardware and address 1 remains reserved. We only support positional commands, so velocity or torque cannot be commanded directly from the host. Any write that arrives during motion is ignored until the current move completes or stops on a fault.
+- Trajectory choice is limited, since the plan register selects among eight acceleration settings while top speed stays fixed. Each command moves directly to a single target, unless a fault stops it early, so the next move cannot begin until the present one has finished.
+- Step pulses are capped at 4000 per second, and requests that exceed the pulse timing are dropped rather than delayed. As position is recomputed at 1000 updates per second with fixed point math, very small or very slow moves lose detail to rounding.
+- Local tests exercise logic behavior with a simulated motor and encoder, yet they cannot confirm timing, power, or layout results for the fabricated part. Motor behavior, driver compatibility, and supply limits stay unverified until the design is checked on physical hardware.
