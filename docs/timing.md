@@ -40,7 +40,7 @@ Area constrained this project throughout because logic covers about 44.6k of 50.
 | Instances, standard cells | 2741, 2098 |
 | Clock buffers, sinks | 17, 278 |
 
-## Limits, including the failures
+## Limit checks
 
 We checked three electrical rules. Although capacitance passes everywhere, the other two do not, yet the chip still works for the reasons below.
 
