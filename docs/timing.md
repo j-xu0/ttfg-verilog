@@ -42,11 +42,9 @@ Area constrained this project throughout because logic covers about 44.6k of 50.
 
 ## Limit checks
 
-We checked three electrical rules. Although capacitance passes everywhere, the other two do not, yet the chip still works for the reasons below.
+We checked three electrical rules. Capacitance passes everywhere, but fanout does not, yet the chip still works for the reason below.
 
 Fanout fails in 14 places on every corner because each final clock driver supplies 17 to 23 flip-flops against a limit of 10. No clock edge violates its slew limit in any corner, so the violation is loading alone. Since setup and hold still pass with margin and both gate simulations with real delay data pass, we kept the 14 overloaded drivers as a judgment call we own.
-
-Slew, which measures how slowly a signal edge rises, misses a 3 ns guideline by fractions of a nanosecond at typical silicon. A handful of data nets are slower at the hot slow-silicon corner, but setup keeps about 13 ns to spare, so the flow treats these as advisories.
 
 | Check | Limit | Violations | Verdict |
 |---|---|---:|---|
