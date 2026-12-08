@@ -4,7 +4,7 @@ The chip fits the 1x1 tile and meets 10 MHz with room to spare. Worst case still
 
 ![Routed die](routed-die.png)
 
-Look at the dense core in the middle, you can see the horizontal stripes are the standard-cell rows, fully placed with almost no gaps. There are no empty corners left to grow into, which is why the density was an uphill battle.
+Looking at the dense core in the middle, you can see the horizontal stripes are the standard-cell rows, fully placed with almost no gaps. There are no empty corners left to grow into, which is why the density was an uphill battle.
 
 The timing is clear:  setup never drops below 13 ns and hold never drops below 0.2 ns.
 
@@ -23,10 +23,10 @@ The timing is clear:  setup never drops below 13 ns and hold never drops below 0
 
 A verdict of PASS means zero violating paths and zero total violation. The tightest setup corner is hot, slow silicon at low voltage. The tightest hold corner is cold, fast silicon at high voltage (the expected split).
 
-The fastest the clock could run is about 18 MHz at the worst corner. Typical silicon reaches about 37 MHz. So at 10 MHz we run at roughly half the worst-case limit. Clock skew is small, at about a tenth of a nanosecond against a 100 ns period.
+The fastest the clock could run is about 18 MHz at the worst corner. Typical silicon reaches about 37 MHz. So at 10 MHz we run at roughly half the worst-case limit. Clock skew is relatively small, at about a tenth of a nanosecond against a 100 ns period.
 
 ## Routing space
-Throughout this project, area has always been the largest constraint. Logic covers about 44.6k of 50.4k free square microns, for a density of 0.88 rising to 0.88 after filler adjustment. Post P&R, standard cells cover about 95 percent of the core. Of 2,741 instances, 2,098 are standard cells: 278 sequential, 984 multi-input, 160 inverters, 197 timing repair buffers, plus the clock tree of 21 buffers and 8 inverters driving 278 sinks. The rest is fill, taps, and ties.
+Throughout this project, area has always been the largest constraint. Logic covers about 44.6k of 50.4k free square microns, for a density of 0.88 rising to 0.88 after filler adjustment. Post P&R, standard cells cover about 95 percent of the core. For 2,098 standard cells out of 2,741 total, we have 278 sequential, 984 multi-input, 160 inverters, 197 timing repair buffers, plus the clock tree of 21 buffers and 8 inverters driving 278 sinks. The rest is fill, taps, and ties.
 | Quantity | Value |
 |---|---:|
 | Tile | 1x1 |
@@ -44,9 +44,9 @@ Throughout this project, area has always been the largest constraint. Logic cove
 
 Three electrical rules were checked. Capacitance passes everywhere. The other two do not, and the chip still works. Here is why in plain language.
 
-Fanout fails in 14 places on every corner. Each is a clock leaf buffer driving 17 to 23 flip-flops against a limit of 10. The edges there are slow, around 22 ns. We waived this ourselves in issue 14. Splitting the leafs into smaller groups killed placement outright at 95 percent utilization. There was no route. We kept the 14 overloaded leafs because setup and hold still pass with margin and both timing-annotated gate simulations pass. That is a judgment call, and it is ours.
+Fanout fails in 14 places on every corner. Each is a clock leaf buffer driving 17 to 23 flip-flops against a limit of 10. The edges there are slow, around 22 ns. We waived this ourselves in issue 14. Splitting the leafs into smaller groups killed placement outright at 95 percent utilization, so there was no route. We kept the 14 overloaded leafs because setup and hold still pass with margin and both timing-annotated gate simulations pass. That is a judgment call, and it is ours.
 
-Slew fails in 444 places. About 430 are data wires missing a 3 ns limit by roughly 0.2 ns. Those don't matter here because setup has 13 ns to spare. The remaining 14 are the same clock leafs above. The flow still finishes because it treats these as advisories, not hard stops.
+Slew fails in 444 places. About 430 are data wires missing a 3 ns limit by roughly 0.2 ns. Those do not matter here because setup has 13 ns to spare. The remaining 14 are the same clock leafs above. The flow still finishes because it treats these as advisories, not hard stops.
 
 | Check | Limit | Violations | Verdict |
 |---|---|---:|---|
