@@ -1,11 +1,9 @@
-/*
- * Copyright (c) 2026 Jason Xu
- * SPDX-License-Identifier: Apache-2.0
- */
+// Copyright (c) 2026 Jason Xu
+// SPDX-License-Identifier: Apache-2.0
 `default_nettype none
 
 // 10 MHz, 1 kHz controller. Absolute signed encoder counts are motor-step units.
-// TARGET commits arm a move; disable/fault aborts and requires a fresh TARGET.
+// TARGET commits arm a move. Disable/fault aborts and requires a fresh TARGET.
 module tt_um_j_xu0_stepper (
     input  wire [7:0] ui_in,
     output wire [7:0] uo_out,
@@ -38,10 +36,8 @@ module tt_um_j_xu0_stepper (
   // Raw low inhibits the pins through the enable synchronizer's asynchronous
   // reset, so the inhibit does not wait for a clock edge.
   wire run_allowed = rst_n && ena && enable_sync && !fault && !zero_position_pulse;
-  // A frame in flight freezes the launch instant so the BUSY bit returned by
-  // that same frame is the exact write verdict. busy_core stays ungated for
-  // edge detection, otherwise gating a queued command would look like a
-  // completion.
+  // Freeze launch during SPI frames so returned BUSY matches the write verdict.
+  // Keep busy_core ungated to avoid false completion edges for queued commands.
   wire busy_core = active || (command_pending && run_allowed);
   wire busy = active || (command_pending && run_allowed && !frame_holds_motion);
   wire at_target = settled && !active && !command_pending && run_allowed
@@ -97,10 +93,8 @@ module tt_um_j_xu0_stepper (
     end else begin
       previous_sign <= position[12];
       busy_last <= busy_core;
-      // Each encoder update is at most one count, so sign plus the new
-      // endpoint identifies either signed wrap without a second 13-bit counter.
-      // Refuse wrap in the absolute coordinate system instead of making a
-      // nearly full-range correction. Reset establishes a new zero reference.
+      // With one-count updates, the old sign and new endpoint detect signed wrap.
+      // Fault instead of correcting across the absolute range. Reset sets zero.
       if (fault_clear_pulse) range_fault <= 0;
       if (range_event) range_fault <= 1;
       if (zero_position_pulse) previous_sign <= 0;
@@ -116,9 +110,8 @@ module tt_um_j_xu0_stepper (
         if (active || armed || fault || zero_position_pulse)
           command_pending <= 0;
       end else if (target_write_pulse) begin
-        // A fresh host command wins over disturbance recovery. The register
-        // commits one clock before this strobe is consumed, so comparing the
-        // new target against feedback must not reactivate the old reference.
+        // TARGET commits one clock before this strobe. Prioritize the new command
+        // over disturbance recovery to avoid reactivating the old reference.
         active <= 0;
         settled <= 0;
         settle_count <= 0;
@@ -169,10 +162,9 @@ module tt_um_j_xu0_stepper (
       .clk(clk), .rst_n(rst_n), .enable(run_allowed), .control_ce(control_ce)
   );
   wire pi_saturated, rate_limited;
-  // The planner advances the reference bit-serially; a dedicated single-cycle
-  // P stage samples the completed reference and feedback and publishes the
-  // clamped command before planner work starts.
-  // Busy SPI writes are rejected, keeping configuration stable during work.
+  // The single-cycle P stage publishes a clamped command from the completed
+  // reference before the bit-serial planner advances it. Busy SPI writes are
+  // rejected, keeping configuration stable during work.
   shared_motion_controller #(.STABLE_CONFIG(1)) controller (
       .clk(clk), .rst_n(rst_n), .tick(control_ce), .enable(run_allowed),
       .control_enable(active), .clear_control(launch || target_reached),

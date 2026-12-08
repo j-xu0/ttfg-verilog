@@ -1,7 +1,5 @@
-/*
- * Copyright (c) 2026 Jason Xu
- * SPDX-License-Identifier: Apache-2.0
- */
+// Copyright (c) 2026 Jason Xu
+// SPDX-License-Identifier: Apache-2.0
 `default_nettype none
 
 // Counts every quadrature edge (x4). AB: 00 -> 01 -> 11 -> 10 is positive.
@@ -27,9 +25,7 @@ module quadrature_decoder (
     wire [1:0] changed = previous_ab ^ ab_voted;
     wire valid_edge = changed[1] ^ changed[0];
     wire decrement = previous_ab[0] ^ ab_voted[1];
-    // Increment and decrement share the same toggle chain. A carry propagates
-    // through ones for +1 and through zeros for -1; only the direction bit
-    // differs. This avoids two independent 13-bit arithmetic paths.
+    // Share one toggle chain: propagate through ones for +1 and zeros for -1.
     wire [12:0] toggle;
     assign toggle[0] = 1'b1;
     genvar bit_index;

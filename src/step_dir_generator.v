@@ -1,18 +1,11 @@
-/*
- * Copyright (c) 2026 Jason Xu
- * SPDX-License-Identifier: Apache-2.0
- */
+// Copyright (c) 2026 Jason Xu
+// SPDX-License-Identifier: Apache-2.0
 `default_nettype none
-// Single-clock DDS pulse generator. velocity_command is signed Q11 steps per
-// control tick. driver_enable is logical active high (invert externally if needed).
-// Timing parameters are a conservative configurable interface contract, not a
-// claim of compatibility with an unspecified external motor driver.
-// Parameters must be positive; MAX_STEP_HZ must not exceed CLOCK_HZ.
-// Requested rates beyond pulse timing capacity discard events and assert
-// rate_limited instead of queuing a later burst.
-// Reset, disable and fault suppress outputs immediately and may truncate STEP.
-// A zero command completes an active pulse, clears phase and prevents catch-up.
+// DDS STEP/DIR generator. velocity_command is signed Q11 steps per control tick.
+// Reset, disable or fault may truncate STEP. Zero finishes the pulse and clears phase.
+// Excess events are discarded and flagged by rate_limited. No catch-up bursts.
 module step_dir_generator #(
+    // Positive timing parameters define the driver contract. MAX_STEP_HZ <= CLOCK_HZ.
     parameter integer CLOCK_HZ = 10000000,
     parameter integer CONTROL_HZ = 1000,
     parameter integer MAX_STEP_HZ = 4000,
@@ -29,7 +22,7 @@ module step_dir_generator #(
     input wire signed [13:0] velocity_command,
     output wire step,
     output reg dir,
-    output wire driver_enable,
+    output wire driver_enable, // Logical active high. Invert externally if needed.
     output wire rate_limited
 );
 `ifndef SYNTHESIS
@@ -41,10 +34,9 @@ module step_dir_generator #(
             $fatal(1, "STEP generator requires positive parameters and MAX_STEP_HZ <= CLOCK_HZ");
     end
 `endif
-    // Every old phase state is a multiple of gcd(2048*CLOCK_HZ,
-    // CONTROL_HZ). Divide the threshold and increment by that exact factor;
-    // this preserves every carry/event cycle while shrinking the accumulator.
-    // The Euclidean loop runs only during elaboration, never in hardware.
+    // Divide phase threshold and increment by gcd(2048*CLOCK_HZ, CONTROL_HZ)
+    // to shrink the accumulator without changing event cycles.
+    // This Euclidean loop runs at elaboration only.
     function [63:0] constant_gcd;
         input [63:0] first;
         input [63:0] second;
@@ -88,7 +80,7 @@ module step_dir_generator #(
     localparam integer SETUP_MAX = DIR_MAX > ENABLE_MAX ? DIR_MAX : ENABLE_MAX;
     localparam integer SETUP_BITS = SETUP_MAX > 0 ? $clog2(SETUP_MAX+1) : 1;
     // Dead at default params (MAX_COMMAND=8192 >= max |cmd|): kept so generic
-    // test configs still clamp. Locks vmax at the P-stage ceiling; do not retune.
+    // test configs still clamp. Locks vmax at the P-stage ceiling. Do not retune.
     wire command_limited = velocity_command[13] ?
         $signed(velocity_command) < -$signed(MAX_COMMAND) :
         $signed(velocity_command) > $signed(MAX_COMMAND);
@@ -103,7 +95,7 @@ module step_dir_generator #(
     // countdown: high time while pulse is set, low/hold time otherwise.
     reg [PULSE_BITS-1:0] pulse_left;
     // The next event waits for both enable and direction setup. Their maximum
-    // remaining delay is sufficient; a direction change extends that maximum.
+    // remaining delay is sufficient. A direction change extends that maximum.
     reg [SETUP_BITS-1:0] setup_left;
     reg timing_limited;
     localparam integer FRACTION_BITS = trailing_zero_bits(PHASE_LIMIT);
@@ -115,10 +107,9 @@ module step_dir_generator #(
     wire phase_event;
     generate if (FRACTION_BITS > 0 && FRACTION_BITS < PHASE_BITS &&
                  MAX_INCREMENT <= (64'd1 << FRACTION_BITS)) begin : split_phase
-        // limit = HIGH_LIMIT * 2^FRACTION_BITS. A bounded increment can
-        // overflow the fractional word at most once per clock, so the upper
-        // word only needs an increment and equality test instead of a wide
-        // threshold subtraction. The concatenation preserves the same phase.
+        // limit = HIGH_LIMIT * 2^FRACTION_BITS. Fractional carry occurs at most
+        // once per clock. Increment and compare the upper word to avoid a wide
+        // threshold subtraction while preserving phase.
         localparam integer HIGH_BITS = PHASE_BITS - FRACTION_BITS;
         // Fold the absolute-value +1 into the accumulator carry input. The
         // direct signed range check avoids a separate magnitude comparator.
@@ -137,7 +128,7 @@ module step_dir_generator #(
         wire [HIGH_BITS-1:0] high_next;
         genvar bit_index;
         // On a wrap, advanced_high equals HIGH_LIMIT. Only its set bits
-        // need clearing; all other bits already have their required zero.
+        // need clearing. All other bits already have their required zero.
         for (bit_index=0; bit_index<HIGH_BITS; bit_index=bit_index+1) begin : high_reset
             if ((HIGH_LIMIT >> bit_index) & 1) begin : gen_clear
                 assign high_next[bit_index] = advanced_high[bit_index] && !phase_event;
@@ -150,7 +141,7 @@ module step_dir_generator #(
     end else begin : general_phase
         wire [PHASE_BITS:0] next_phase = phase + increment;
         // phase < limit and increment <= limit bound this signed difference
-        // to [-limit, limit-1]; its extra bit is exactly the underflow flag.
+        // to [-limit, limit-1]. Its extra bit is exactly the underflow flag.
         wire [PHASE_BITS:0] difference = next_phase - PHASE_LIMIT;
         assign phase_event = !difference[PHASE_BITS];
         assign phase_next = phase_event ? difference[PHASE_BITS-1:0] :
@@ -198,7 +189,7 @@ module step_dir_generator #(
             end else if (setup_left != 0) begin
                 phase <= 0;
             end else begin
-                // Preserve fractional carry; discard physically unserviceable
+                // Preserve fractional carry. Discard physically unserviceable
                 // events instead of queuing pulses for a later burst.
                 if (phase_event) begin
                     phase <= phase_next;

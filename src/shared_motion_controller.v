@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 `default_nettype none
-// Closed-loop controller: a bit-serial trapezoidal planner (motion_engine) plus
-// a dedicated single-cycle fixed-gain proportional stage (pi_p_controller).
-// The PI integrator, anti-windup machinery and velocity feedforward were removed
-// to fit 1x1; only the fixed-Kp P path remains. Every tick publishes one clamped
-// command from the completed reference and then advances the planner. Ticks
-// during planner work are ignored. clear_control or a low control_enable holds
-// the command at zero without cancelling planner work; global enable=0 aborts
-// both.
+// Each idle tick publishes fixed-Kp feedback, then advances the serial planner.
+// clear_control or !control_enable zeros the command without stopping the planner.
+// !enable aborts both. Ticks during planner work are ignored.
 module shared_motion_controller #(parameter integer STABLE_CONFIG=0) (
     input wire clk, rst_n, enable, control_enable, clear_control, start, tick,
     input wire signed [12:0] start_position, target_position,
@@ -45,8 +40,7 @@ module shared_motion_controller #(parameter integer STABLE_CONFIG=0) (
         .vmax(vmax), .velocity_command(velocity_command), .saturated(saturated)
     );
     assign calculating = engine_calculating;
-    // The P controller is single-cycle; this registered publish strobe replaces
-    // the old multi-cycle PI pass window.
+    // Report the registered P accept strobe.
     assign pi_calculating = pi_strobe;
 endmodule
 `default_nettype wire
