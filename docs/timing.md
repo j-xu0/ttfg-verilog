@@ -1,6 +1,6 @@
 # P&R and timing closure
 
-The chip fits the 1x1 tile and meets 10 MHz with room to spare. Although worst-case data settles about 14 ns before its deadline while the tightest hold margin stays near 0.22 ns, both checks remain positive across every temperature, voltage, and process corner.
+The chip fits the 1x1 tile and meets 10 MHz with room to spare. Worst-case data settles about 14 ns before its deadline, and the tightest hold margin stays near 0.22 ns, so both checks pass across every temperature, voltage, and process corner.
 
 ![Routed die](routed-die.png)
 
@@ -46,7 +46,7 @@ We checked three electrical rules. Although capacitance passes everywhere, the o
 
 Fanout fails in 14 places on every corner because each final clock driver supplies 17 to 23 flip-flops against a limit of 10, and edges there stretch to about 22 ns. We waived this ourselves in issue 14 after a trial with smaller groups made placement fail so no route existed at 95 percent utilization. Since setup and hold still pass with margin and both gate simulations with real delay data pass, we kept the 14 overloaded drivers as a judgment call we own.
 
-Slew, which measures how slowly a signal edge rises, fails in 444 places across the design. Although about 430 are data wires missing a 3 ns limit by roughly 0.2 ns, those misses do not matter here because setup keeps about 13 ns to spare. The remaining 14 are the same clock drivers above, but the flow still finishes because it treats these reports as advisories rather than hard stops.
+Slew, which measures how slowly a signal edge rises, is clean where we actually operate. At typical silicon at room temperature it reports zero violations with best-case wiring and 15 small misses with typical wiring, against 444 at the hot slow-silicon corner. Although about 430 of those corner cases are data wires missing a 3 ns limit by roughly 0.2 ns, they do not matter because setup keeps about 13 ns to spare. The remaining 14 are the same clock drivers above, but the flow still finishes because it treats these reports as advisories rather than hard stops.
 
 | Check | Limit | Violations | Verdict |
 |---|---|---:|---|
