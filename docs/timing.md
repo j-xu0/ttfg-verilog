@@ -32,7 +32,9 @@ Headroom: `clock period_min 54.91 ns → fmax 18.21 MHz` at worst (`max_ss`); `2
 
 ## Utilization
 
-GPL: placed `44620.63 um²` / free `50439.11 um²`, target density `0.8800 → 0.8846` (`GPL-1002/1003/1004`). Flow metrics (`design__*`):
+Placement — movable logic only (the routability number): placed `44620.63 um²` / free `50439.11 um²`, minimum feasible `0.8800`, new target `0.8846` after filler compensation (`GPL-1002/1003/1004/0063`; requested `0.60` auto-raised via `GPL-0302`). The `87.372%` initial estimate (`GPL-0019`) is superseded by this.
+
+Post-fill — with fillers, what ships: `design__instance__utilization 0.9535` = `stdcell 49552.2 / core 51967`. Routing adds wires, not cells, so this is the post-routing density. Flow metrics (`design__*`):
 
 * `instance__count 2741` (`stdcell 2098`): `sequential 278 / multi_input 984 / inverter 160 / buffer 2 / clock_buffer 21 / clock_inverter 8 / timing_repair 197 / tie 22 / tap 348 / fill 643 / endcap 78`
 * `instance__area 51967` (`stdcell 49552.2`: `sequential 20632.7 / multi 19339.7 / repair 4566.0 / fill 2414.7 / inverter 1413.7 / clock_buf 1356.6 …`), `utilization 0.9535`, `rows 39 / sites 23673`, `wirelength 140977 / vias 14872`
