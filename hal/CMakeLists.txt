@@ -52,6 +52,10 @@ target_link_libraries(test_move_cmd PRIVATE tinystep tinystep_platform tinystep_
 target_include_directories(test_move_cmd PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/platform)
 add_test(NAME move_cmd COMMAND test_move_cmd)
 
+add_executable(test_status test/test_status.c)
+target_link_libraries(test_status PRIVATE tinystep tinystep_warnings)
+add_test(NAME status COMMAND test_status)
+
 add_executable(bringup_example examples/bringup.c)
 target_link_libraries(bringup_example PRIVATE tinystep tinystep_platform tinystep_warnings)
 target_include_directories(bringup_example PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/platform)

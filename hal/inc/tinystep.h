@@ -28,12 +28,23 @@ extern "C" {
 #define TINYSTEP_RESULT_PLATFORM_ERR  2
 #define TINYSTEP_RESULT_ENCODER_FAULT 3
 #define TINYSTEP_RESULT_TIMEOUT       4
+#define TINYSTEP_RESULT_BUSY          5
+#define TINYSTEP_RESULT_RANGE_FAULT   6
+#define TINYSTEP_RESULT_INVALID_STATUS 7
+
+/* Driver errors returned by config(), alongside platform error codes.
+ * Platform ports must reserve these values. */
+#define TINYSTEP_ERROR_BUSY           (-1000)
+#define TINYSTEP_ERROR_INVALID_STATUS (-1001)
 
 /* The status of an ongoing move. */
 #define TINYSTEP_STATUS_BUSY          0
 #define TINYSTEP_STATUS_DONE          1
 #define TINYSTEP_STATUS_ENCODER_FAULT 2
 #define TINYSTEP_STATUS_PLATFORM_ERR  3
+#define TINYSTEP_STATUS_IDLE          4
+#define TINYSTEP_STATUS_RANGE_FAULT   5
+#define TINYSTEP_STATUS_INVALID       6
 
 /* The minimum and maximum supported positional commands. */
 #define TINYSTEP_MAX_POS  4095
@@ -87,6 +98,8 @@ tinystep tinystep_init(
  * @param[in] ts The driver.
  * @returns Zero on a success, a negative integer for a platform-level non-retryable error, 
  *          a positive number for a retryable error that exceeded the retry budget.
+ *          TINYSTEP_ERROR_BUSY means PLAN was rejected; retry config when idle.
+ *          TINYSTEP_ERROR_INVALID_STATUS means reserved response bits were nonzero.
  */
 int tinystep_config(tinystep *ts);
 
@@ -116,7 +129,9 @@ int tinystep_disable(tinystep *ts);
  *                            or zero on success.
  * @returns TINYSTEP_RESULT_OK if the command was accepted, TINYSTEP_RESULT_BAD_ARG
  *          if `pos` is outside the supported range, TINYSTEP_RESULT_PLATFORM_ERR on
- *          a non-retryable platform error.
+ *          an exhausted or non-retryable platform error, TINYSTEP_RESULT_BUSY if
+ *          the RTL rejected the write, or a RANGE_FAULT / ENCODER_FAULT /
+ *          INVALID_STATUS result from the write snapshot. Writes do not clear faults.
  */
 tinystep_result tinystep_async_move_start(
   tinystep *ts,
@@ -130,8 +145,12 @@ tinystep_result tinystep_async_move_start(
  * @param[in] ts The driver, already configured by tinystep_config().
  * @param[out] platform_error The platform-specific error code from the last attempt,
  *                            or zero on success.
- * @returns The status of the move. A status of TINYSTEP_STATUS_BUSY indicates that the
- *          move command is ongoing, and all other statuses indicate it has completed.
+ * @returns DONE only when AT_TARGET is set and BUSY and faults are clear. IDLE
+ *          means neither BUSY nor AT_TARGET (e.g. disabled or aborted), not success.
+ *          Faults take priority over motion bits; RANGE_FAULT wins if both are set.
+ *          INVALID means reserved bits were nonzero. Each successful read acknowledges
+ *          the returned faults and INT unless a new event arrives during the frame;
+ *          retain fault results if needed by the caller.
  */
 tinystep_status tinystep_async_move_status(
   tinystep *ts,
@@ -139,20 +158,26 @@ tinystep_status tinystep_async_move_status(
 );
 
 /**
- * Start moving towards the specified position, then block until it has completed, or a stall occurs.
+ * Start moving towards the specified position, then block until it has settled, a fault occurs, or the budget expires.
  *
  * @param[in] ts The driver, already configured by tinystep_config().
  * @param[in] pos The target position measured in steps/encoder ticks (which should be 1:1).
  *                Must be within TINYSTEP_MIN_POS..TINYSTEP_MAX_POS (-4096..4095).
- * @param[in] max_polls The maximum number of status polls before the move is reported
- *                      as TINYSTEP_RESULT_TIMEOUT. Must not exceed INT32_MAX.
+ * @param[in] max_polls The maximum number of logical status polls before the move is reported
+ *                      as TINYSTEP_RESULT_TIMEOUT. Zero sends the command but performs no polls.
+ *                      Each poll waits once then reads status (with bounded SPI
+ *                      retries), even if no event was posted. This is not a time limit.
  * @param[out] platform_error The platform-specific error code when the result is
  *                            TINYSTEP_RESULT_PLATFORM_ERR, otherwise zero.
  * @returns TINYSTEP_RESULT_OK when the move settled on the target,
  *          TINYSTEP_RESULT_BAD_ARG if `pos` is outside the supported range,
- *          TINYSTEP_RESULT_PLATFORM_ERR on a non-retryable platform error,
+ *          TINYSTEP_RESULT_PLATFORM_ERR on exhausted retries or a non-retryable error,
  *          TINYSTEP_RESULT_ENCODER_FAULT if the chip reported an encoder fault,
+ *          TINYSTEP_RESULT_RANGE_FAULT on a position range fault,
+ *          TINYSTEP_RESULT_BUSY if the initial write was rejected,
+ *          TINYSTEP_RESULT_INVALID_STATUS on a malformed status snapshot,
  *          TINYSTEP_RESULT_TIMEOUT if the move did not settle within `max_polls` polls.
+ *          Timeout does not cancel motion.
  */
 tinystep_result tinystep_move(
   tinystep *ts,
