@@ -108,3 +108,23 @@ The register-wiring test relies on RTL hierarchy and is skipped for flattened ga
 Use an SPI master and a quadrature encoder or logic source for interface tests. Driving a physical motor requires an external power driver for winding commutation and current limiting, since Tiny Tapeout output pins carry logic signals only.
 
 Before connecting hardware, confirm the selected GF180 board's electrical limits and external-driver polarity, and verify the configurable timing and encoder scaling against the chosen hardware before operating a motor. Driver `ENABLE` drops after settling, so this implementation does not maintain holding torque while idle.
+
+## Project schedule and contributions
+
+This table lists planned milestones and who owned what.
+
+The build follows [ECE298A Stepper Driver Proposal](../ECE298A%20Stepper%20Driver%20Proposal.pdf) and [ECE298A Stepper Motor Driver Project Proposal](../ECE298A%20Stepper%20Motor%20Driver%20Project%20Proposal.pdf).
+
+| Week | Milestone | Proof | Status |
+| --- | --- | --- | --- |
+| Oct 1 | Proposal agreed | Root proposals above | done |
+| Oct 18 | First RTL with SPI, encoder, timebase and planner | src stepper_spi.v, quadrature_decoder.v, motion_engine.v and test README | done |
+| Oct 20 | Closed loop integration from SPI target to STEP pulses | src project.v and shared_motion_controller.v with closed loop tests | done |
+| Nov 17 | One tile fit with P-only control (scope moved from PI with feedforward to P-only fixed gain to fit one tile) | experiments docs area.md and implementation.md | done |
+| Nov 26 | Hardening with clean GDS and precheck | CI run 44132561693 and SDF gate sim harness | done |
+| Dec 1 | Submission package with overview, waves and proof | docs info.md, waves.md and BIBO proof PDF | done |
+
+| Name | Block owned | Deliverable |
+| --- | --- | --- |
+| Nick Armstrong | Area closure, status link, HAL and docs with hardening and coverage | RTL, verification, hardening and docs |
+| Jason Xu | SPI, encoder, planner and closed loop integration with fault handling | RTL and verification |
