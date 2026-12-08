@@ -189,8 +189,7 @@ tinystep_result tinystep_move(
   if (result != TINYSTEP_RESULT_OK)  return result;
 
   for (uint32_t poll = 0; poll < max_polls; ++poll) {
-    // Events are hints, not proof of completion. Poll even when no edge was
-    // observed: events coalesce and registration can miss an already-high INT.
+    // Poll even without an event: interrupt edges can be missed.
     *platform_error = tinystep_platform_wait_event(ts->event);
     if (*platform_error < 0) return TINYSTEP_RESULT_PLATFORM_ERR;
     tinystep_status status = tinystep_async_move_status(ts, platform_error);

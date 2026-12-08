@@ -36,23 +36,16 @@ typedef void (*tinystep_isr)(struct tinystep_s *ts);
 /***** FUNCTIONS ******/
 
 /**
- * Perform exactly one complete 16-bit SPI mode 0 transfer, MSB first, including
- * CS assertion/deassertion. Observe stepper_spi.v timing: SCLK half-period and
- * CS setup/hold at least four system clocks, MOSI setup two system clocks and
- * hold through falling SCLK. Hold CS high four clocks after reset. Return only
- * after CS release/commit has propagated, before starting another frame.
- * Keep the project selected through commit.
- * Every frame returns a snapshot from CS assertion, including writes. Reads
- * acknowledge faults/INT unless a new event occurs during the frame. Serialize
- * access to the device; do not interleave calls from multiple threads.
+ * Transfer one 16-bit mode-0 frame, MSB first, per stepper_spi.v timing.
+ * Serialize calls, keep the project selected through commit, and wait for commit
+ * before returning. RX is the CS-assertion snapshot; reads acknowledge faults/INT
+ * unless a new event arrives during the frame.
  * 
  * @param[in] spi Platform-specific SPI context.
  * @param[in] tx 16 bits to be sent, MSB first.
  * @param[out] rx Resulting 16 bits acquired from the transfer. May be NULL, in which case the received bits should be discarded.
- * @returns Zero on success. Positive errors are retryable only when the frame
- *          definitely could not commit or acknowledge anything. Return a negative
- *          error if commit is possible or unknown, including a lost response after
- *          a complete frame; retrying could hide a fault or duplicate a command.
+ * @returns Zero on success; positive only if no commit/ack was possible (retryable);
+ *          negative otherwise, including an unknown commit or lost response.
  */
 int tinystep_platform_xfer16(tinystep_platform_spi *spi, uint16_t tx, uint16_t *rx);
 

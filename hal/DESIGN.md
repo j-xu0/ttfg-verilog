@@ -41,14 +41,8 @@ BUSY wins over AT_TARGET, and faults win over both; IDLE is not completion.
 may legitimately hold (an out-of-range `pos`) and anything from the environment (bus errors,
 exhausted retries). Never clamp a position; never assert on wire or sensor data.
 
+**Write acceptance.** BUSY in the write snapshot means rejected. A preflight read
+can race the write and clear faults.
 
-**Writes use their own snapshot as the acceptance check.** The RTL freezes motion
-starts during a write frame; its BUSY snapshot is the exact rejection verdict.
-A separate preflight read would race the actual write and acknowledge faults.
-Configuration checks PLAN acceptance before clearing old faults.
-
-**Interrupts are hints; status decides completion.** A bounded event wait precedes
-each status read, even when no event arrives. This covers coalesced events and
-already-high INT at registration. `max_polls` is a logical status-poll budget, including
-zero; IDLE and BUSY consume it, DONE or a fault ends it. Timeouts do not disable
-the motor or abort the command.
+**Completion.** Poll after bounded event waits; interrupt edges can be missed.
+`max_polls` counts logical polls; timeout leaves motion running.
