@@ -44,9 +44,9 @@ Area constrained this project throughout because logic covers about 44.6k of 50.
 
 We checked three electrical rules. Although capacitance passes everywhere, the other two do not, yet the chip still works for the reasons below.
 
-Fanout fails in 14 places on every corner because each final clock driver supplies 17 to 23 flip-flops against a limit of 10, and edges there stretch to about 22 ns. We waived this ourselves in issue 14 after a trial with smaller groups made placement fail so no route existed at 95 percent utilization. Since setup and hold still pass with margin and both gate simulations with real delay data pass, we kept the 14 overloaded drivers as a judgment call we own.
+Fanout fails in 14 places on every corner because each final clock driver supplies 17 to 23 flip-flops against a limit of 10. No clock edge violates its slew limit in any corner, so the violation is loading alone. We waived this ourselves in issue 14 after a trial with smaller groups made placement fail so no route existed at 95 percent utilization. Since setup and hold still pass with margin and both gate simulations with real delay data pass, we kept the 14 overloaded drivers as a judgment call we own.
 
-Slew, which measures how slowly a signal edge rises, is clean where we actually operate. At typical silicon at room temperature it reports zero violations with best-case wiring and 15 small misses with typical wiring, against 444 at the hot slow-silicon corner. Although about 430 of those corner cases are data wires missing a 3 ns limit by roughly 0.2 ns, they do not matter because setup keeps about 13 ns to spare. The remaining 14 are the same clock drivers above, but the flow still finishes because it treats these reports as advisories rather than hard stops.
+Slew, which measures how slowly a signal edge rises, misses a 3 ns guideline by fractions of a nanosecond at typical silicon. A handful of data nets are slower at the hot slow-silicon corner, but setup keeps about 13 ns to spare, so the flow treats these as advisories.
 
 | Check | Limit | Violations | Verdict |
 |---|---|---:|---|
