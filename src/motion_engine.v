@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 `default_nettype none
-// Bit-serial trapezoidal motion planner. P-only feedback lives in the separate
-// pi_p_controller so the planner keeps the whole serial ALU to itself.
-// reference_position is Q11 (24 bits: 13 integer + 11 fraction, so pos += vel
-// is exact) and reference_velocity is Q11 signed [13:0].
-// STABLE_CONFIG=1 requires target/profile stable throughout a move.
-// STABLE_CONFIG=0 captures goal/profile at start. start_position is the launch
-// origin. Ticks during work are ignored.
+// Bit-serial trapezoidal planner; pi_p_controller handles P-only feedback.
+// Q11 position is 24 bits (13 integer); Q11 velocity is signed 14 bits.
+// STABLE_CONFIG=1 requires stable target/profile; otherwise latch them at start.
 module motion_engine #(parameter integer STABLE_CONFIG=0) (
-    input wire clk, rst_n, enable, start, tick,
-    input wire signed [12:0] start_position, target_position,
+    input wire clk, rst_n, enable, start, tick, // Ticks during work are ignored.
+    input wire signed [12:0] start_position, target_position, // Launch origin and goal.
     input wire [2:0] plan_code,
     output reg signed [23:0] reference_position,
     output wire signed [13:0] reference_velocity,
@@ -61,15 +57,13 @@ module motion_engine #(parameter integer STABLE_CONFIG=0) (
             DEC_STOP: begin operand_a=STOPPING; operand=SPEED; subtract=1; end
             DEC_SPEED: begin operand_a=SPEED; operand=ACCELERATION; subtract=1; end
             CAP_SPEED, LOAD_LIMIT: operand_a=LIMIT;
-            // Within one step of the target the reference snaps exactly onto
-            // it (goal + 0) instead of being reconstructed from the residue.
+            // Snap to goal within one step; otherwise reconstruct from the residue.
             POSITION: begin operand_a=GOAL; operand=finishing ? ZERO : DISTANCE;
                               subtract=!negative && !finishing; end
             default: begin end
         endcase
     end
-    // EXPERIMENT: fixed maximum velocity, acceleration still plan-selected.
-    // Single source of truth; all three uses below are the same ceiling.
+    // Fixed velocity ceiling; acceleration remains profile-selected.
     localparam [12:0] VMAX = 13'd8191;
     assign vmax = VMAX;
     wire [ACCEL_BITS-1:0] accel = profile_acceleration(profile);
@@ -97,8 +91,7 @@ module motion_engine #(parameter integer STABLE_CONFIG=0) (
     assign calculating = state != IDLE || working;
     assign planner_calculating = calculating;
 
-    // Holding at the profile limit must not re-add the cruise term: only a
-    // genuine speed increase grows the brake sum.
+    // Only a speed increase grows the brake sum; holding adds no cruise term.
     wire at_limit = !grow;
     wire write_position = state == ADVANCE || state == DIST || state == POSITION;
     wire write_speed = state == ACCEPT_SPEED || state == DEC_SPEED ||
@@ -172,8 +165,7 @@ module motion_engine #(parameter integer STABLE_CONFIG=0) (
                 end
                 BEGIN_ACCEL: operation(1'b0,ACCEL);
                 ACCEL: state <= CAP;
-                // Decide against min(s+a, vmax): the accelerate candidate's
-                // speed is left in the accumulator for the brake sum.
+                // Keep min(s+a, vmax) in the accumulator for the candidate brake sum.
                 CAP: begin
                     capped <= accumulator[13:0] >= {1'b0, VMAX};
                     grow <= accumulator[13:0] < {1'b0, VMAX} || speed < VMAX;

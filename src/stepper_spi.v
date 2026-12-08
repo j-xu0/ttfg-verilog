@@ -1,29 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 `default_nettype none
 
-// Oversampled SPI mode 0 (CPOL=0, CPHA=0), MSB first. Keep each SCLK
-// half-period and CS setup/hold interval at least four system-clock cycles.
-// MOSI must be stable at least two system-clock cycles before rising SCLK
-// and remain stable until falling SCLK. Hold CS high for four clocks after
-// reset before starting a frame; a frame already active at reset is ignored.
-// Transactions are exactly 16 bits: {write, address[1:0], payload[12:0]}.
-// Address 0 = signed target, 1 = reserved, 2 = plan[2:0] (acceleration
-// code only; velocity is fixed). Address 1 is reserved.
-// Write 0xE000 zeros position/target only while motion_disabled stays high
-// from the sampled CS assertion through commit. The input is synchronous.
-// The project must stay selected through frame completion; deselection aborts
-// the frame, so no commit and no acknowledgement can follow it. Writes commit
-// only after CS rises. No partial frame can write.
-// Each selected frame returns a status snapshot captured when voted CS
-// falls: {1'b0, busy, at_target, 11'b0, range_fault, encoder_fault}. The
-// snapshot BUSY bit is the write verdict: a write is accepted only when it
-// reads zero, because frame_holds_motion freezes motion starts for the whole
-// frame. Complete reads (write=0, address/payload ignored) acknowledge faults
-// and the interrupt latch unless a new event arrived during the frame. Writes
-// never acknowledge. MISO is zero while idle and while deselected.
+// Oversampled SPI mode 0, MSB first: {write, address[1:0], payload[12:0]}.
+// Exactly 16 bits commit on CS rising; deselection aborts without acknowledgement.
+// Writes require snapshot BUSY=0; reads acknowledge unless a new event arrives.
 module stepper_spi (
     input wire clk, rst_n,
     input wire selected,
+    // SCLK half-periods and CS setup/hold need >=4 clocks; CS needs >=4 high after reset.
+    // MOSI needs >=2 clocks before rising SCLK and must hold until falling SCLK.
+    // A frame active at reset is ignored.
     input wire sclk, cs_n, mosi,
     input wire busy, at_target,
     input wire [1:0] fault_code,
@@ -31,6 +17,8 @@ module stepper_spi (
     output wire miso,
     output wire frame_holds_motion,
     output reg int_pending,
+    // Addresses: 0 = signed target, 1 = reserved, 2 = acceleration code in payload[2:0].
+    // The velocity ceiling is fixed.
     output reg signed [12:0] target,
     output reg [2:0] plan,
     output reg write_pulse,
@@ -73,20 +61,17 @@ module stepper_spi (
     end
 
     wire event_now = fault_event || motion_event;
-    // The snapshot is four bits, not a 16-bit shift image: the transmitted bit
-    // is selected by frame position instead, which replaces the whole transmit
-    // shift register with a decoder. bit_count is the index of the bit the host
-    // samples next, so index i carries status bit 15-i.
+    // Voted CS falling snapshots {0, busy, at_target, 11'b0, range_fault, encoder_fault}.
+    // Decode bit 15-bit_count from four stored bits instead of a shift register.
+    // MISO is zero while idle or deselected.
     wire status_bit = bit_count == 5'd1 ? frame_busy :
                       bit_count == 5'd2 ? frame_at_target :
                       bit_count == 5'd14 ? frame_fault[1] :
                       bit_count == 5'd15 ? frame_fault[0] : 1'b0;
     assign miso = selected && selected_sync && active && !cs_voted ? status_bit : 1'b0;
 
-    // Hold motion starts from voted CS assertion until CS releases.
-    // A frame is treated as a write until its first bit proves otherwise, so
-    // the snapshot BUSY bit cannot disagree with the write decision. A queued
-    // command therefore cannot begin moving in the middle of a write frame.
+    // Assume write until the first bit proves otherwise; hold motion starts
+    // through CS release so snapshot BUSY matches the write decision.
     assign frame_holds_motion = selected_at_cs && cs_armed && !cs_voted && frame_write;
 
     // All 16 receive bits are overwritten before a frame may commit. Short,
@@ -159,6 +144,7 @@ module stepper_spi (
             end else if (!cs_last && cs_voted) begin
                 active <= 1'b0;
                 if (active && bit_count == 5'd16) begin
+                    // Reads ignore address/payload and acknowledge faults/INT; writes never do.
                     if (!rx_shift[15]) begin
                         if (!event_during_frame && !event_now) begin
                             fault_clear_pulse <= 1'b1;
@@ -177,6 +163,8 @@ module stepper_spi (
                                 plan <= rx_shift[2:0];
                                 write_pulse <= 1'b1;
                             end
+                            // 0xE000 zeros target/position only if the synchronous
+                            // motion_disabled input stays high from sampled CS assertion through commit.
                             2'd3: begin
                                 if (rx_shift[12:0] == 0 && disabled_through_frame &&
                                     motion_disabled) begin
@@ -204,9 +192,7 @@ module stepper_spi (
                 end
             end
 
-            // Events always raise the interrupt, even on the frame that is
-            // acknowledging an older one; the host polls again when INT stays
-            // high.
+            // New events override acknowledgement; poll again while INT stays high.
             if (event_now)
                 int_pending <= 1'b1;
         end

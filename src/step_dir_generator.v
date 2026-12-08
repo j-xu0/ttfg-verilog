@@ -1,18 +1,11 @@
-/*
- * Copyright (c) 2026 Jason Xu
- * SPDX-License-Identifier: Apache-2.0
- */
+// Copyright (c) 2026 Jason Xu
+// SPDX-License-Identifier: Apache-2.0
 `default_nettype none
-// Single-clock DDS pulse generator. velocity_command is signed Q11 steps per
-// control tick. driver_enable is logical active high (invert externally if needed).
-// Timing parameters are a conservative configurable interface contract, not a
-// claim of compatibility with an unspecified external motor driver.
-// Parameters must be positive; MAX_STEP_HZ must not exceed CLOCK_HZ.
-// Requested rates beyond pulse timing capacity discard events and assert
-// rate_limited instead of queuing a later burst.
-// Reset, disable and fault suppress outputs immediately and may truncate STEP.
-// A zero command completes an active pulse, clears phase and prevents catch-up.
+// DDS STEP/DIR generator; velocity_command is signed Q11 steps per control tick.
+// Reset, disable or fault may truncate STEP; zero finishes the pulse and clears phase.
+// Excess events are discarded and flagged by rate_limited; no catch-up bursts.
 module step_dir_generator #(
+    // Positive timing parameters define the driver contract; MAX_STEP_HZ <= CLOCK_HZ.
     parameter integer CLOCK_HZ = 10000000,
     parameter integer CONTROL_HZ = 1000,
     parameter integer MAX_STEP_HZ = 4000,
@@ -29,7 +22,7 @@ module step_dir_generator #(
     input wire signed [13:0] velocity_command,
     output wire step,
     output reg dir,
-    output wire driver_enable,
+    output wire driver_enable, // Logical active high; invert externally if needed.
     output wire rate_limited
 );
 `ifndef SYNTHESIS
@@ -41,10 +34,9 @@ module step_dir_generator #(
             $fatal(1, "STEP generator requires positive parameters and MAX_STEP_HZ <= CLOCK_HZ");
     end
 `endif
-    // Every old phase state is a multiple of gcd(2048*CLOCK_HZ,
-    // CONTROL_HZ). Divide the threshold and increment by that exact factor;
-    // this preserves every carry/event cycle while shrinking the accumulator.
-    // The Euclidean loop runs only during elaboration, never in hardware.
+    // Divide phase threshold and increment by gcd(2048*CLOCK_HZ, CONTROL_HZ)
+    // to shrink the accumulator without changing event cycles.
+    // This Euclidean loop runs at elaboration only.
     function [63:0] constant_gcd;
         input [63:0] first;
         input [63:0] second;
@@ -115,10 +107,9 @@ module step_dir_generator #(
     wire phase_event;
     generate if (FRACTION_BITS > 0 && FRACTION_BITS < PHASE_BITS &&
                  MAX_INCREMENT <= (64'd1 << FRACTION_BITS)) begin : split_phase
-        // limit = HIGH_LIMIT * 2^FRACTION_BITS. A bounded increment can
-        // overflow the fractional word at most once per clock, so the upper
-        // word only needs an increment and equality test instead of a wide
-        // threshold subtraction. The concatenation preserves the same phase.
+        // limit = HIGH_LIMIT * 2^FRACTION_BITS; fractional carry occurs at most
+        // once per clock. Increment and compare the upper word to avoid a wide
+        // threshold subtraction while preserving phase.
         localparam integer HIGH_BITS = PHASE_BITS - FRACTION_BITS;
         // Fold the absolute-value +1 into the accumulator carry input. The
         // direct signed range check avoids a separate magnitude comparator.
