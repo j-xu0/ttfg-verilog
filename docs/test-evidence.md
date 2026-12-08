@@ -78,10 +78,8 @@ the flattened netlist too.
 The chip runs at 10 MHz with a divide-by-10000 timebase, so each 1 kHz
 tick is exactly 10000 clocks and settling needs 4 consecutive ticks of exact
 equality. STEP holds 50 clocks high and low, DIR needs 50 of setup with 50
-of hold, and ENABLE needs 100 of setup. The rate cap is exactly 4000 steps
-per second, so cruise gaps measure 250000000 ps. The engine must finish any
-pass within 2000 clocks. SPI runs mode 0 with 40 ns half-periods checked at
-1, 3, 6, and 9 ns offsets. Reset must span a rising clock edge.
+of hold, and ENABLE needs 100 of setup. The step rate caps at 4000 per
+second. SPI runs mode 0 and reset must span a rising clock edge.
 
 ## Input space
 
@@ -106,11 +104,4 @@ Every rejection is checked two ways: the cause is refused and the state is
 unchanged. BUSY writes, reserved and truncated frames, enabled
 zero-position, and deselected reads all leave registers, position, and
 latched faults untouched while the right flag reads back.
-
-## RTL versus gate-level split
-
-Five tests read hierarchy internals and stay skipped with GATES=yes:
-register wiring, write-frame freeze, serial sampling, engine abort phases,
-and synchronized-disable zeroing. Everything else is pins-only and runs
-against the flattened netlist.
 
